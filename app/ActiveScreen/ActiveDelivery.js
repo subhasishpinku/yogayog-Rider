@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/ActiveDeliverystyles';
-
+import colors from '../styles/colors';
 const ActiveDelivery = ({ route }) => {
   const navigation = useNavigation();
   const [rating, setRating] = useState(0);
@@ -15,8 +15,7 @@ const ActiveDelivery = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.content}>
         <View style={styles.successIcon}>
           <View style={styles.checkBox}>

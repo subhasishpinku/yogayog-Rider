@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const getCurrentDateTime = () => {
   const now = new Date();
   const date = now.toLocaleDateString('en-GB', {
@@ -28,8 +28,8 @@ const KYCApproved = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.approvalIcon}>
           <Text style={styles.approvalEmoji}>🎉</Text>
         </View>

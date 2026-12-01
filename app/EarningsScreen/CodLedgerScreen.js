@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import styles from './styles/styles';
 import colors from './styles/colors';
 import { useHome } from '../contexts/HomeContext';
-
 const money = (value) => `₹${Number(value || 0).toFixed(2)}`;
 
 const firstValue = (source, keys) => {
@@ -69,8 +68,8 @@ const CodLedgerScreen = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      {/* <View style={ledgerStyles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+        {/* <View style={ledgerStyles.titleBar}>
         <Pressable style={ledgerStyles.backButton} onPress={() => navigation.goBack()}>
           <Text style={ledgerStyles.backText}>‹</Text>
         </Pressable>

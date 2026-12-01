@@ -1,12 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import SignatureCanvas from 'react-native-signature-canvas';
 import styles from './styles/styles';
 import navigationStrings from '../constants/navigationStrings';
 import { useHome } from '../contexts/HomeContext';
-
+import colors from '../styles/colors';
 const CashCollection = ({ route }) => {
   const navigation = useNavigation();
   const { collectRiderCod } = useHome();
@@ -18,7 +18,12 @@ const CashCollection = ({ route }) => {
   const [signatureData, setSignatureData] = useState(null);
   const [isSignatureModalVisible, setIsSignatureModalVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dialog, setDialog] = useState(null);
   const signatureRef = useRef(null);
+
+  const showDialog = (title, message, onConfirm) => {
+    setDialog({ title, message, onConfirm });
+  };
 
   const changeToReturn = useMemo(() => {
     const received = Number(receivedAmount) || 0;
@@ -27,20 +32,17 @@ const CashCollection = ({ route }) => {
 
 const confirmCashReceived = async () => {
   if (Number(receivedAmount) < amountToCollect || receivedAmount.trim() === '') {
-    Alert.alert(
-      'Amount incomplete',
-      `Please enter at least ₹${amountToCollect}.`
-    );
+    showDialog('Amount incomplete', `Please enter at least ₹${amountToCollect}.`);
     return;
   }
 
   if (!internalOrderId) {
-    Alert.alert('Order ID missing', 'Unable to collect COD for this order.');
+    showDialog('Order ID missing', 'Unable to collect COD for this order.');
     return;
   }
 
   if (!signatureData) {
-    Alert.alert('Signature required', 'Please capture the customer signature first.');
+    showDialog('Signature required', 'Please capture the customer signature first.');
     return;
   }
 
@@ -59,14 +61,13 @@ const confirmCashReceived = async () => {
       order: collectedOrder,
       message: response?.message,
     };
-    Alert.alert(
+    showDialog(
       'Cash received',
       'The cash payment has been recorded.',
-      [{ text: 'OK', onPress: () => navigation.navigate(navigationStrings.COLLECTEDCASH, collectedParams) }],
-      { cancelable: false }
+      () => navigation.navigate(navigationStrings.COLLECTEDCASH, collectedParams)
     );
   } catch (error) {
-    Alert.alert('Collection failed', error.message || 'Unable to collect COD.');
+    showDialog('Collection failed', error.message || 'Unable to collect COD.');
   } finally {
     setSubmitting(false);
   }
@@ -86,8 +87,7 @@ const confirmCashReceived = async () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-        <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />        <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>
@@ -123,10 +123,10 @@ const confirmCashReceived = async () => {
           />
         </View>
 
-        <Text style={[styles.fieldLabel, styles.changeFieldLabel]}>CHANGE TO RETURN</Text>
+        {/* <Text style={[styles.fieldLabel, styles.changeFieldLabel]}>CHANGE TO RETURN</Text>
         <View style={styles.changeCard}>
           <Text style={styles.changeAmount}>₹{changeToReturn}</Text>
-        </View>
+        </View> */}
 
         <Text style={[styles.fieldLabel, styles.signatureFieldLabel]}>CUSTOMER SIGNATURE</Text>
         <Pressable style={styles.signatureBox} onPress={() => setIsSignatureModalVisible(true)}>
@@ -159,7 +159,7 @@ const confirmCashReceived = async () => {
               <SignatureCanvas
                 ref={signatureRef}
                 onOK={handleSignatureOK}
-                onEmpty={() => Alert.alert('Signature required', 'Please draw a signature before saving.')}
+                onEmpty={() => showDialog('Signature required', 'Please draw a signature before saving.')}
                 descriptionText="Sign here"
                 clearText="Clear"
                 confirmText="Save"
@@ -179,6 +179,33 @@ const confirmCashReceived = async () => {
                 <Text style={styles.signatureCancelText}>Cancel</Text>
               </Pressable>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={Boolean(dialog)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDialog(null)}
+      >
+        <View style={styles.dialogBackdrop}>
+          <View style={styles.dialogCard}>
+            <View style={styles.dialogIcon}>
+              <Text style={styles.dialogIconText}>{dialog?.title === 'Cash received' ? '✓' : '!'}</Text>
+            </View>
+            <Text style={styles.dialogTitle}>{dialog?.title}</Text>
+            <Text style={styles.dialogMessage}>{dialog?.message}</Text>
+            <Pressable
+              style={[styles.dialogButton, dialog?.title === 'Cash received' && styles.dialogSuccessButton]}
+              onPress={async () => {
+                const onConfirm = dialog?.onConfirm;
+                setDialog(null);
+                await onConfirm?.();
+              }}
+            >
+              <Text style={styles.dialogButtonText}>{dialog?.onConfirm ? 'Continue' : 'Got it'}</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>

@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import navigationStrings from '../constants/navigationStrings';
 import { useHome } from '../contexts/HomeContext';
 import styles from './styles/sryles';
-
+import colors from '../styles/colors';
 const QRPayment = ({ route }) => {
   const navigation = useNavigation();
   const { createRiderBillDeskPayment, riderProfile } = useHome();
@@ -46,7 +46,7 @@ const QRPayment = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
         <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>

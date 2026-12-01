@@ -7,7 +7,7 @@ import { recognizeText } from 'expo-ocr-kit';
 import { useNavigation } from '@react-navigation/native';
 import { useHome } from '../contexts/HomeContext';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const documentDefinitions = [
   { icon: '▣', title: 'Aadhaar Card', documentType: 'aadhar_file', subtitle: 'Front + Back · Max 5MB' },
   { icon: '💳', title: 'PAN Card', documentType: 'pan_file', subtitle: 'Front only · Max 5MB' },
@@ -158,8 +158,8 @@ const DocumentsUploadSection = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+        <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

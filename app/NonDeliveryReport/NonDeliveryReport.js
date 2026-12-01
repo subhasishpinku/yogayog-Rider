@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import navigationStrings from '../constants/navigationStrings';
 import { useHome } from '../contexts/HomeContext';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const reasonPresentation = {
   A: { tone: 'blue' },
   B: { tone: 'olive' },
@@ -72,8 +72,7 @@ const NonDeliveryReport = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-        <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />        <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

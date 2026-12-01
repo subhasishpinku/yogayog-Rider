@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   signaturePrompt: {
     alignSelf: 'center',
     marginBottom: 12,
-    color: '#090909',
+    color: colors.white,
     fontSize: 13,
   },
   signatureCaptured: {
@@ -226,6 +226,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
+  dialogBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, backgroundColor: 'rgba(0, 0, 0, 0.62)' },
+  dialogCard: { width: '100%', alignItems: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20, borderRadius: 24, backgroundColor: colors.white, elevation: 12, shadowColor: '#000000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14 },
+  dialogIcon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: '#FFF4D6', borderWidth: 1, borderColor: colors.gold },
+  dialogIconText: { color: '#A66A00', fontSize: 30, fontWeight: '900' },
+  dialogTitle: { marginTop: 14, color: '#080808', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  dialogMessage: { marginTop: 8, color: '#555555', fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  dialogButton: { width: '100%', height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 20, borderRadius: 13, backgroundColor: colors.gold, elevation: 4, shadowColor: colors.gold, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 4 },
+  dialogSuccessButton: { backgroundColor: colors.green, shadowColor: colors.green },
+  dialogButtonText: { color: '#080808', fontSize: 14, fontWeight: '900' },
   confirmButton: {
     height: 57,
     marginHorizontal: 15,

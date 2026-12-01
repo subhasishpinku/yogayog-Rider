@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const CollectedCash = ({ route }) => {
   const navigation = useNavigation();
   const order = route?.params?.order || {};
@@ -17,8 +17,8 @@ const CollectedCash = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={styles.content}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+        <View style={styles.content}>
         <View style={styles.successIcon}>
           <Text style={styles.moneyBag}>💰</Text>
         </View>

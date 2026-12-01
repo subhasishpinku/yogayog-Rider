@@ -9,7 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import styles from './styles/styles';
 import homeStyles from '../HomeScreen/styles/styles';
 import { useHome } from '../contexts/HomeContext';
-
+import colors from '../styles/colors';
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
 
@@ -148,7 +148,7 @@ const CODHandover = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={homeStyles.header}>
         <View style={homeStyles.ring} />
         <View style={homeStyles.greetingRow}>

@@ -139,7 +139,7 @@ const EarningsScreen = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
 
       <View style={styles.header}>
           <View style={styles.ring} />

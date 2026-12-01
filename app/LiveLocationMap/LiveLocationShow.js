@@ -15,7 +15,7 @@ import MapView, {
 } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
-
+import colors from '../styles/colors';
 const fallbackLocation = {
   latitude: 22.5186,
   longitude: 88.3477,
@@ -106,8 +106,7 @@ const LiveLocationShow = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden />
-
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}

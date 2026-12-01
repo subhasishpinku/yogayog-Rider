@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const CallCustomers = ({ route }) => {
   const navigation = useNavigation();
   const [muted, setMuted] = useState(false);
@@ -46,8 +46,7 @@ const CallCustomers = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={styles.content}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />      <View style={styles.content}>
         <View style={styles.avatarOuter}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{customerInitials || 'CU'}</Text>

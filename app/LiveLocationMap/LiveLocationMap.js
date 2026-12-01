@@ -227,8 +227,7 @@ const LiveLocationMap = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <MapView
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />      <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
         mapType="standard"

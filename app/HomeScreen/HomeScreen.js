@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Modal, Platform, Pressable, RefreshControl, Switch, Text, ToastAndroid, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Dimensions, Image, Modal, Pressable, RefreshControl, Switch, Text, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Camera, CameraView } from 'expo-camera';
+import { StatusBar } from 'expo-status-bar';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import navigationStrings from '../constants/navigationStrings';
@@ -17,6 +19,7 @@ const fallbackLocation = { latitude: 22.5186, longitude: 88.3477 };
 const RIDER_AVAILABILITY_KEY = 'riderAvailability';
 const LIVE_LOCATION_ORDER_ID_KEY = 'YOGAYOG_LIVE_LOCATION_ORDER_ID';
 const LIVE_LOCATION_FLAG_KEY = 'YOGAYOG_LIVE_LOCATION_FLAG';
+const barcodeImage = require('../image/barcode.png');
 
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
@@ -100,6 +103,21 @@ const AnimatedOrderCard = ({ order, navigation, assignedBlinkOpacity }) => {
 };
 
 const HomeScreen = ({ navigation, onNavigateToTab }) => {
+  const openQrScanner = async () => {
+    try {
+      const permission = await Camera.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Camera permission required', 'Please allow camera access to scan a QR or barcode.');
+        return;
+      }
+
+      setHasScanned(false);
+      setIsScannerVisible(true);
+    } catch (error) {
+      Alert.alert('Scanner unavailable', error?.message || 'Unable to open the QR scanner.');
+    }
+  };
+
   const { width: windowWidth } = useWindowDimensions();
   const deviceWidth = windowWidth || Dimensions.get('window').width;
   const isCompactWidth = deviceWidth <= 360;
@@ -111,11 +129,23 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   const [riderAddress, setRiderAddress] = useState('');
   const [isAddressLoading, setIsAddressLoading] = useState(false);
   const [isLocationModalVisible, setIsLocationModalVisible] = useState(false);
+  const [isOfflineDialogVisible, setIsOfflineDialogVisible] = useState(false);
+  const [offlineDialogMessage, setOfflineDialogMessage] = useState('');
+  const [isScannerVisible, setIsScannerVisible] = useState(false);
+  const [hasScanned, setHasScanned] = useState(false);
   const [isOnlineUpdating, setIsOnlineUpdating] = useState(false);
   const assignedBlinkOpacity = useRef(new Animated.Value(1)).current;
   const logoScale = useRef(new Animated.Value(1)).current;
   const handWave = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+
+  const handleBarcodeScanned = ({ data, type }) => {
+    if (hasScanned) return;
+
+    setHasScanned(true);
+    setIsScannerVisible(false);
+    Alert.alert('Scan successful', data || `${type} detected`);
+  };
 
   useEffect(() => {
     const logoAnimation = Animated.loop(
@@ -387,13 +417,11 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
         ]);
 
         if (['start', 'on_the_way'].includes(liveLocationFlag)) {
-          const message = `Order ${liveLocationOrderId || ''} is still active. Complete delivery before going offline.`.trim();
+          // const message = `Order ${liveLocationOrderId || ''} is still active. Complete delivery before going offline.`.trim();
+          const message = `Order is still active. Complete delivery before going offline.`.trim();
 
-          if (Platform.OS === 'android') {
-            ToastAndroid.show(message, ToastAndroid.LONG);
-          } else {
-            Alert.alert('Cannot go offline', message);
-          }
+          setOfflineDialogMessage(message);
+          setIsOfflineDialogVisible(true);
 
           setOptimisticOnlineStatus(null);
           return;
@@ -427,6 +455,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   };
   return (
     <View style={styles.screen}>
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.header}>
         <View style={styles.ring} />
         <View style={styles.greetingRow}>
@@ -441,12 +470,27 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
               ✋︎
             </Animated.Text>
           </Text> */}
-           <Pressable
-            style={styles.walletButton}
-            onPress={() => navigation.navigate(navigationStrings.WITHDRAWEARNINGS)}
-          >
-            <Text style={styles.walletButtonText}>Wallet</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityLabel="Open QR payment scanner"
+              accessibilityRole="button"
+              style={styles.qrButton}
+              onPress={openQrScanner}
+            >
+              <Image
+                source={barcodeImage}
+                style={styles.qrButtonImage}
+                resizeMode="contain"
+                accessibilityLabel="QR and barcode scanner"
+              />
+            </Pressable>
+            <Pressable
+              style={styles.walletButton}
+              onPress={() => navigation.navigate(navigationStrings.WITHDRAWEARNINGS)}
+            >
+              <Text style={styles.walletButtonText}>Wallet</Text>
+            </Pressable>
+          </View>
           <Pressable
             style={[styles.avatar, styles.headerAvatar]}
             onPress={() => navigation.navigate(navigationStrings.ALLPROFILESCREEN)}
@@ -624,6 +668,61 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
             >
               <Text style={styles.locationModalButtonText}>Close</Text>
             </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={isOfflineDialogVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsOfflineDialogVisible(false)}
+      >
+        <View style={styles.offlineDialogBackdrop}>
+          <View style={styles.offlineDialogCard}>
+            <View style={styles.offlineDialogIcon}>
+              <Text style={styles.offlineDialogIconText}>!</Text>
+            </View>
+            <Text style={styles.offlineDialogTitle}>Cannot go offline</Text>
+            <Text style={styles.offlineDialogMessage}>{offlineDialogMessage}</Text>
+            <Pressable
+              style={styles.offlineDialogButton}
+              onPress={() => setIsOfflineDialogVisible(false)}
+            >
+              <Text style={styles.offlineDialogButtonText}>Got it</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={isScannerVisible}
+        animationType="slide"
+        onRequestClose={() => setIsScannerVisible(false)}
+      >
+        <View style={styles.scannerModal}>
+          <CameraView
+            style={styles.scannerCamera}
+            facing="back"
+            barcodeScannerSettings={{
+              barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'code93', 'upc_a', 'upc_e', 'pdf417', 'datamatrix'],
+            }}
+            onBarcodeScanned={handleBarcodeScanned}
+          />
+          <View style={styles.scannerOverlay}>
+            <View style={styles.scannerHeader}>
+              <Text style={styles.scannerTitle}>Scan QR / Barcode</Text>
+              <Pressable
+                accessibilityLabel="Close scanner"
+                accessibilityRole="button"
+                onPress={() => setIsScannerVisible(false)}
+                style={styles.scannerCloseButton}
+              >
+                <Text style={styles.scannerCloseText}>×</Text>
+              </Pressable>
+            </View>
+            <View style={styles.scannerFrame} />
+            <Text style={styles.scannerHint}>Place the QR code or barcode inside the frame</Text>
           </View>
         </View>
       </Modal>

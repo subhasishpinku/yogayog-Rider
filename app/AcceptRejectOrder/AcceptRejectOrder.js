@@ -8,7 +8,7 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useHome } from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from './styles/colors';
 const pickup = {
   latitude: 22.5096,
   longitude: 88.3456,
@@ -171,7 +171,7 @@ const AcceptRejectOrder = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>

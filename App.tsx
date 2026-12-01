@@ -29,7 +29,7 @@ export default function App() {
     <>
       <StatusBar style="light" />
       <AuthProvider >
-        <HomeProvider>
+        <HomeProvider navigationRef={navigationRef}>
       <NavigationContainer ref={navigationRef}>
         <DeviceStatusChecker navigationRef={navigationRef} />
         <HomeStack />
@@ -40,7 +40,7 @@ export default function App() {
   );
 }
 //http://192.168.23.135:8082
-//npx expo run:android
+//npx expo run:android 
 //npx depcheck
 //npm uninstall package-name
 //npx expo-doctor

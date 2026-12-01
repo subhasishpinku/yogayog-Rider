@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   heroVehicle: { position: 'absolute', right: 28, bottom: 48, width: 66, height: 66, alignItems: 'center', justifyContent: 'center' },
   heroVehicleRing: { position: 'absolute', width: 66, height: 66, borderWidth: 1, borderColor: '#927800', borderRadius: 33, borderStyle: 'dashed' },
   heroVehicleIcon: { fontSize: 38 },
+  heroVehicleImage: { width: 58, height: 58, position: 'absolute' },
   content: {
     flex: 1,
     position: 'relative',

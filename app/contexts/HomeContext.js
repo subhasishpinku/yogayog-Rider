@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Alert, Platform, ToastAndroid } from 'react-native';
 
 import axiosInstance from './axiosInstance';
+import navigationStrings from '../constants/navigationStrings';
 
 const HomeContext = createContext(null);
 const LIVE_LOCATION_ORDER_ID_KEY = 'YOGAYOG_LIVE_LOCATION_ORDER_ID';
@@ -45,7 +46,7 @@ const normalizeRiderProfile = (rider) => (
     : null
 );
 
-export const HomeProvider = ({ children }) => {
+export const HomeProvider = ({ children, navigationRef }) => {
   const [riderOrders, setRiderOrders] = useState([]);
   const [riderProfile, setRiderProfile] = useState(null);
   const [riderStats, setRiderStats] = useState(null);
@@ -62,6 +63,19 @@ export const HomeProvider = ({ children }) => {
     year: null,
   });
 
+  const redirectToLogin = useCallback(() => {
+    const navigate = () => {
+      if (navigationRef?.isReady?.()) {
+        navigationRef.navigate(navigationStrings.LOGINSCREEN);
+        return true;
+      }
+      return false;
+    };
+
+    if (navigate()) return;
+    [250, 500, 1000].forEach((delay) => setTimeout(navigate, delay));
+  }, [navigationRef]);
+
   useEffect(() => {
     AsyncStorage.getItem('riderAvailability')
       .then((savedAvailability) => {
@@ -76,11 +90,19 @@ export const HomeProvider = ({ children }) => {
     try {
       const token = await AsyncStorage.getItem('authToken');
       console.log('[HomeContext] auth token:', token ? `present (...${token.slice(-6)})` : 'missing');
+
+      if (!token) {
+        redirectToLogin();
+        return [];
+      }
+
       const response = await axiosInstance.get('rider/orders', {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
 
       console.log('[HomeContext] rider/orders response:', response.data);
+
+  
 
       if (!response.data?.success) {
         throw new Error(response.data?.message || 'Unable to load rider orders.');
@@ -95,9 +117,18 @@ export const HomeProvider = ({ children }) => {
       //   '[HomeContext] rider/orders error:',
       //   error.response?.data || error.message
       // );
+    const errorMessage = String(
+      error.response?.data?.message || error.message || ''
+    ).toLowerCase();
+    if (errorMessage.includes('invalid token')) {
+      await AsyncStorage.clear();
+        redirectToLogin();
+        setRiderOrders([]);
+        return [];
+      }
       throw error;
     }
-  }, []);
+  }, [redirectToLogin]);
 
   const fetchRiderOrderById = useCallback(async (orderId) => {
     if (!orderId) {

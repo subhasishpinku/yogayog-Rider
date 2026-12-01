@@ -8,6 +8,7 @@ import navigationStrings from '../constants/navigationStrings';
 import { useAuth } from '../contexts/AuthContext';
 
 const yogayogLogo = require('../../assets/yogayoglogo2.png');
+const logoBike = require('../image/bike4.gif');
 
 const LoginScreen = ({ navigation }) => {
   const [phone, setPhone] = useState('');
@@ -114,7 +115,13 @@ const LoginScreen = ({ navigation }) => {
         </Animated.View>
         <View style={styles.heroVehicle}>
           <View style={styles.heroVehicleRing} />
-          <Text style={styles.heroVehicleIcon}>🛵</Text>
+          {/* <Text style={styles.heroVehicleIcon}>🛵</Text> */}
+          <Image
+            source={logoBike}
+            style={styles.heroVehicleImage}
+            resizeMode="contain"
+            accessibilityLabel="Moving bike"
+          />
         </View>
         <View style={styles.heroCopy}>
           <Text style={styles.welcomeEmoji}>👋︎</Text>

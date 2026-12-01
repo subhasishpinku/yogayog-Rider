@@ -10,7 +10,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import styles from './styles/styles';
 import navigationStrings from '../constants/navigationStrings';
 import { useHome } from '../contexts/HomeContext';
-
+import colors from '../styles/colors';
 const steps = [
   { label: 'Profile', state: 'completed', symbol: '✓' },
   { label: 'Documents', state: 'completed', symbol: '✓' },
@@ -226,7 +226,7 @@ const KYCPageVerification = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
         <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>

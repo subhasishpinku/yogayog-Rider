@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useHome } from '../contexts/HomeContext';
 import homeStyles from '../HomeScreen/styles/styles';
 import reportStyles from './styles/styles';
-
+import colors from '../styles/colors';
 const reasonPresentation = {
   A: { tone: 'blue' },
   B: { tone: 'olive' },
@@ -228,7 +228,7 @@ const NonDeliveryReportBottom = () => {
 
   return (
     <View style={[homeStyles.screen, reportStyles.page]}>
-      <StatusBar style="dark" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={homeStyles.header}>
         <View style={homeStyles.ring} />
         <View style={homeStyles.greetingRow}>

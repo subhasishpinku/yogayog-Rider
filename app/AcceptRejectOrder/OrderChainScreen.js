@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useHome } from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
+import colors from '../styles/colors';
 const STATUS_FLOW = [
   { key: 'rider_accepted', label: 'Rider Accepted', description: 'Order accepted' },
   { key: 'on_the_way', label: 'On the Way', description: 'Start pickup' },
@@ -106,8 +107,7 @@ const OrderChainScreen = ({ route, navigation }) => {
 
   return (
     <View style={styles.chainScreen}>
-      <StatusBar style="light" />
-      <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />      <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.navigate(navigationStrings.ACTIVESCREEN, { orderId })}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

@@ -7,7 +7,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useHome } from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const ShipmentDamagedScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
@@ -123,7 +123,7 @@ const ShipmentDamagedScreen = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <Modal
         visible={dialog.visible}
         transparent

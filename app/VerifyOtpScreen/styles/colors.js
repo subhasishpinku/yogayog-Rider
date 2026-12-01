@@ -6,6 +6,8 @@ const colors = {
   gold: '#FFC800',
   muted: '#8A8A91',
   mutedDark: '#5F5F66',
+     ash: '#FAF7F7'
+
 };
 
 export default colors;

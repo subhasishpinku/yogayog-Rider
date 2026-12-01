@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Platform, Pressable, ScrollView, Text, ToastAndroid, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, Text, ToastAndroid, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 
@@ -11,6 +11,7 @@ import {
   startBackgroundLocation,
   stopBackgroundLocation,
 } from '../Services/BackgroundLocation';
+import colors from './styles/colors';
 const LIVE_LOCATION_ORDER_ID_KEY = 'YOGAYOG_LIVE_LOCATION_ORDER_ID';
 const LIVE_LOCATION_FLAG_KEY = 'YOGAYOG_LIVE_LOCATION_FLAG';
 const profileItems = [
@@ -28,6 +29,7 @@ const profileItems = [
 const AllProfileScreen = () => {
   const navigation = useNavigation();
   const { isLoggingOut, logout } = useAuth();
+  const [isLogoutConfirmVisible, setIsLogoutConfirmVisible] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -51,22 +53,15 @@ const AllProfileScreen = () => {
       console.log('Live location status check error:', error);
     }
 
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          await stopTracking();
-          await logout();
-          await AsyncStorage.multiRemove([
-            LIVE_LOCATION_ORDER_ID_KEY,
-            LIVE_LOCATION_FLAG_KEY,
-          ]);
-          navigation.replace(navigationStrings.LOGINSCREEN);
-        },
-      },
-    ]);
+    setIsLogoutConfirmVisible(true);
+  };
+
+  const confirmLogout = async () => {
+    setIsLogoutConfirmVisible(false);
+    await stopTracking();
+    await logout();
+    await AsyncStorage.clear();
+    navigation.replace(navigationStrings.LOGINSCREEN);
   };
  const stopTracking = async () => {
     try {
@@ -78,8 +73,7 @@ const AllProfileScreen = () => {
   };
   return (
   <View style={styles.screen}>
-    <StatusBar style="dark" />
-      <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />      <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>
@@ -125,6 +119,38 @@ const AllProfileScreen = () => {
         </Text>
       </Pressable>
     </ScrollView>
+
+    <Modal
+      visible={isLogoutConfirmVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setIsLogoutConfirmVisible(false)}
+    >
+      <View style={styles.logoutModalBackdrop}>
+        <View style={styles.logoutModalCard}>
+          <View style={styles.logoutModalIcon}>
+            <Text style={styles.logoutModalIconText}>↪</Text>
+          </View>
+          <Text style={styles.logoutModalTitle}>Logout?</Text>
+          <Text style={styles.logoutModalMessage}>Are you sure you want to logout from your rider account?</Text>
+          <View style={styles.logoutModalActions}>
+            <Pressable
+              style={styles.logoutCancelButton}
+              onPress={() => setIsLogoutConfirmVisible(false)}
+            >
+              <Text style={styles.logoutCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              disabled={isLoggingOut}
+              style={[styles.logoutConfirmButton, isLoggingOut && styles.logoutCardDisabled]}
+              onPress={confirmLogout}
+            >
+              <Text style={styles.logoutConfirmText}>{isLoggingOut ? 'Logging out...' : 'Logout'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
   </View>
   );
 };

@@ -14,7 +14,6 @@ import colors from './styles/colors';
 import styles from './styles/withdrawStyles';
 import { useHome } from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
-
 const WithdrawEarnings = () => {
   const navigation = useNavigation();
   const [amount, setAmount] = useState('0');
@@ -107,8 +106,8 @@ const WithdrawEarnings = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-  <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+    <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

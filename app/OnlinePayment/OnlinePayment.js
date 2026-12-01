@@ -41,7 +41,7 @@ const OnlinePayment = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.headerRow}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>‹</Text>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -10,7 +10,7 @@ import navigationStrings from '../constants/navigationStrings';
 import { useAuth } from '../contexts/AuthContext';
 import styles from './styles/styles';
 
-const logo = require('../image/rider-YogaYog.png');
+const logo = require('../image/yogayoglogo2.png');
 const accountTypes = [
   { label: 'Bike', value: 'bike' },
   { label: 'Truck', value: 'truck' },
@@ -23,6 +23,7 @@ const normalizeKycName = (name) => String(name || '')
   .replace(/\s+/g, ' ');
 
 const RegisterScreen = ({ navigation, route }) => {
+  const logoScale = useRef(new Animated.Value(1)).current;
   const [fullName, setFullName] = useState('');
   const [secondaryPhone, setSecondaryPhone] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
@@ -63,6 +64,26 @@ const RegisterScreen = ({ navigation, route }) => {
   const [profileImage, setProfileImage] = useState(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isVerifyingKyc, setIsVerifyingKyc] = useState(false);
+
+  useEffect(() => {
+    const logoAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(logoScale, {
+          toValue: 1.08,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(logoScale, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    logoAnimation.start();
+    return () => logoAnimation.stop();
+  }, [logoScale]);
   const {
     authError,
     isRegistering,
@@ -492,14 +513,19 @@ const RegisterScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      {/* <StatusBar style="dark" /> */}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <View style={styles.header}>
           <Pressable accessibilityLabel="Go back" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
             <Text style={styles.backArrow}>‹</Text>
           </Pressable>
           <View style={styles.logoRow}>
-            <Image accessibilityLabel="Yogayog logo" source={logo} style={styles.logo} resizeMode="contain" />
+            <Animated.Image
+              accessibilityLabel="Yogayog logo"
+              source={logo}
+              style={[styles.logo, { transform: [{ scale: logoScale }] }]}
+              resizeMode="contain"
+            />
             <Pressable accessibilityRole="button" onPress={() => pickDocument(setProfileImage)} style={styles.profileUpload}>
               {profileImage ? (
                 <Image

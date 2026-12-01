@@ -249,8 +249,8 @@ const ActiveScreen = ({ route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-  <View style={styles.titleBar}>
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+     <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.navigate(navigationStrings.DASHBOARDSCREEN, { activeTab: 'active' })}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import styles from './styles/styles';
 import navigationStrings from '../constants/navigationStrings';
 import { useAuth } from '../contexts/AuthContext';
+import colors from '../styles/colors';
 import {
   startBackgroundLocation,
   stopBackgroundLocation,
@@ -91,19 +92,21 @@ const VerifyOtpScreen = ({ navigation, route }) => {
   };
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
 
       <View style={styles.header}>
-        <Pressable
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>←</Text>
-        </Pressable>
+        <View style={styles.headerTopRow}>
+          <Pressable
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <Text style={styles.titleBarBackText}>‹</Text>
+          </Pressable>
 
-        <Text style={styles.title}>Verify OTP</Text>
+          <Text style={styles.title}>Verify OTP</Text>
+        </View>
         <Text style={styles.description}>
           Sent to +91 {phone} · {role}
         </Text>

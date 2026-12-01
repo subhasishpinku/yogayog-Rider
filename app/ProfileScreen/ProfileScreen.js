@@ -8,7 +8,7 @@ import navigationStrings from '../constants/navigationStrings';
 import { useHome } from '../contexts/HomeContext';
 import imagePath from '../constants/imagePath';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
 
@@ -177,8 +177,8 @@ const ProfileScreen = () => {
 
   return (
     <View style={styles.screen}>
-      {/* <StatusBar style="hidden" /> */}
-       <StatusBar hidden={true} />
+      <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+       {/* <StatusBar hidden={true} /> */}
         <View style={styles.titleBars}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>

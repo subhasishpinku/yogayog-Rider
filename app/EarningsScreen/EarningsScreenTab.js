@@ -8,7 +8,7 @@ import navigationStrings from '../constants/navigationStrings';
 import { useAuth } from '../contexts/AuthContext';
 import EarningsScreen from './EarningsScreen';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
 
@@ -64,8 +64,7 @@ const EarningsScreenTab = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#111112' }}>
-      <StatusBar style="dark" />
-      <View style={styles.header}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />      <View style={styles.header}>
         <View style={styles.ring} />
         <View style={styles.greetingRow}>
           <Animated.Image

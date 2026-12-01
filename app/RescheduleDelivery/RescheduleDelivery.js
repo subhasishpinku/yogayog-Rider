@@ -6,7 +6,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useHome } from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
 import styles from './styles/styles';
-
+import colors from '../styles/colors';
 const formatDate = (date) => date.toISOString().split('T')[0];
 
 const dates = Array.from({ length: 4 }, (_, index) => {
@@ -72,7 +72,7 @@ const RescheduleDelivery = () => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
         <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
@@ -81,13 +81,13 @@ const RescheduleDelivery = () => {
         <View style={styles.titleBarSpacer} />
       </View>
 
-      <View style={styles.header}>
+      {/* <View style={styles.header}> */}
         {/* <Pressable accessibilityLabel="Go back" hitSlop={8} style={styles.backButton} onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>←</Text>
         </Pressable> */}
         {/* <Text style={styles.title}>Reschedule Delivery</Text> */}
-        <Text style={styles.subtitle}>Reason D · Customer wants different slot</Text>
-      </View>
+        {/* <Text style={styles.subtitle}>Reason D · Customer wants different slot</Text> */}
+      {/* </View> */}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>Select New Date</Text>

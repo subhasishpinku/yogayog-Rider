@@ -193,8 +193,8 @@ const ActiveList = ({ initialStatus = 'all' }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
-      <View style={[homeStyles.header, { height: 68, paddingTop: 18 }]}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />     
+   <View style={[homeStyles.header, { height: 68, paddingTop: 18 }]}>
         <View style={homeStyles.ring} />
         <View style={homeStyles.greetingRow}>
           <Animated.Image
