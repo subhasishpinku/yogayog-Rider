@@ -49,7 +49,7 @@ export default function App() {
 //npx expo run:ios
 //npx expo prebuild --clean
 //npx expo prebuild
-//eas build --platform android --profile production
+//eas build --platform android --profile prorduction
 //eas build --platform android --profile preview
 //npx eas build --platform android --profile production
 //.\gradlew.bat :app:bundleRelease --stacktrace

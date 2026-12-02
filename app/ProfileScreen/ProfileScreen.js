@@ -220,7 +220,7 @@ const ProfileScreen = () => {
           </View>
         ) : riderProfile ? (
           <>
-        <View style={{ flex: 1, opacity: isProfileImageLoading ? 0 : 1 }}>
+        {/* <View style={{ flex: 1, opacity: isProfileImageLoading ? 0 : 1 }}>
         <View style={styles.header}>
           <View style={styles.headerRing} />
           <View style={styles.profileSummaryRow}>
@@ -265,7 +265,7 @@ const ProfileScreen = () => {
               </View>
             </View>
           </View>
-        </View>
+        </View> */}
 
         <ScrollView
           contentContainerStyle={styles.content}
@@ -284,12 +284,13 @@ const ProfileScreen = () => {
           <Text style={styles.editText}>Edit Profile</Text>
         </Pressable>
       </ScrollView>
-        </View>
-        {isProfileImageLoading ? (
+        {/* </View> */}
+        {/* {isProfileImageLoading ? (
           <View style={{ flex: 1, position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', alignItems: 'center' }}>
             <ActivityIndicator size="large" color="#D4AF37" />
           </View>
         ) : null}
+        */}
           </>
         ) : null}
     </View>

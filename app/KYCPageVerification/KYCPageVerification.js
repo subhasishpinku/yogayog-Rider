@@ -14,13 +14,15 @@ import colors from '../styles/colors';
 const steps = [
   { label: 'Profile', state: 'completed', symbol: '✓' },
   { label: 'Documents', state: 'completed', symbol: '✓' },
-  // { label: 'Verification', state: 'active', symbol: '3' },
-  // { label: 'Approved', state: 'pending', symbol: '4' },
+  { label: 'Banking', state: 'active', symbol: '3' },
+  { label: 'Vehicle', state: 'pending', symbol: '4' },
 ];
 
 const verificationSteps = [
   { icon: '✓', title: 'Basic Profile', subtitle: 'Name, address, contact details', status: 'Completed', state: 'completed' ,route: navigationStrings.PROFILESCREEN},
-  { icon: '✓', title: 'Document Upload', subtitle: 'Aadhaar, PAN, DL, RC, Insurance', status: 'Uploaded', state: 'completed', route: navigationStrings.DOCUMENTSUPLOADSECTION },
+  { icon: '✓', title: 'Personal Documents', subtitle: 'Aadhaar, PAN, DL, RC, Insurance', status: 'Uploaded', state: 'completed', route: navigationStrings.DOCUMENTSUPLOADSECTION },
+  { icon: '🏦', title: 'Banking Section', subtitle: 'View and manage your banking details', status: 'Open', state: 'active', route: navigationStrings.BANKINGSECTION },
+  { icon: '▤', title: 'Vehicle Section', subtitle: 'View and manage your vehicle details', status: 'Open', state: 'pending', route: navigationStrings.VEHICLESCREEN },
   // { icon: '3', title: 'Identity Verification', subtitle: 'Selfie with Aadhaar card', status: 'In Progress', state: 'active' },
   // { icon: '4', title: 'Background Check', subtitle: 'Police verification · 3–5 days', status: 'Pending', state: 'pending' },
 ];

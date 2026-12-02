@@ -18,6 +18,11 @@ const documentDefinitions = [
   { icon: '📸', title: 'Profile Photo', documentType: 'profile_picture', subtitle: 'Clear face photo · White background', uploadLabel: 'Upload Profile Photo' },
 ];
 
+const visibleDocumentTypes = new Set(['aadhar_file', 'pan_file', 'profile_picture']);
+const visibleDocumentDefinitions = documentDefinitions.filter(
+  (definition) => visibleDocumentTypes.has(definition.documentType)
+);
+
 const DOCUMENT_UPLOAD_STATUS_KEY = 'documentUploadStatus';
 
 const getFileName = (fileUrl, fallback) => {
@@ -38,7 +43,7 @@ const DocumentsUploadSection = () => {
     });
   }, [fetchRiderDocuments]);
 
-  const documents = useMemo(() => documentDefinitions.map((definition) => {
+  const documents = useMemo(() => visibleDocumentDefinitions.map((definition) => {
     const serverDocument = riderDocuments.find(
       (document) => document.document_type === definition.documentType
     );
@@ -55,7 +60,7 @@ const DocumentsUploadSection = () => {
 
   useEffect(() => {
     const allDocumentsUploaded =
-      documents.length === documentDefinitions.length &&
+      documents.length === visibleDocumentDefinitions.length &&
       documents.every((document) => document.statusStyle === 'uploaded');
 
     AsyncStorage.setItem(
@@ -69,6 +74,9 @@ const DocumentsUploadSection = () => {
 
   const checkDocumentWithOcr = async (uri, documentType) => {
     if (documentType === 'profile_picture') {
+      if (!uri || typeof uri !== 'string') {
+        throw new Error('Please select a valid profile photo.');
+      }
       return;
     }
 
@@ -158,7 +166,7 @@ const DocumentsUploadSection = () => {
 
   return (
     <View style={styles.screen}>
-  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+    <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
         <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>

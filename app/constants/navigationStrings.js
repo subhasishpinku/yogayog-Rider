@@ -37,5 +37,7 @@ export default {
   CODLEDGERSCREEN: 'CodLedgerScreen',
   ITEMMISSINGSCREEN: 'ItemMissingScreen',
   SHIPMENTDAMAGEDSCREEN: 'ShipmentDamagedScreen',
+  VEHICLESCREEN: 'VehicleScreen',
+  BANKINGSECTION: 'BankingSection'
 };
 

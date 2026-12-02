@@ -39,6 +39,8 @@ import GpsScreen from '../NetworkGps/GpsScreen';
 import CodLedgerScreen from '../EarningsScreen/CodLedgerScreen';
 import ItemMissingScreen from '../RTODetails/ItemMissingScreen';
 import ShipmentDamagedScreen from '../RTODetails/ShipmentDamagedScreen';
+import VehicleScreen from '../ALLProfileScreen/VehicleScreen';
+import BankingSection from '../ALLProfileScreen/BankingSection';
 const Stack = createNativeStackNavigator();
 
 const HomeStack = () => {
@@ -192,6 +194,14 @@ const HomeStack = () => {
       <Stack.Screen
         name={navigationStrings.SHIPMENTDAMAGEDSCREEN}
         component={ShipmentDamagedScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.VEHICLESCREEN}
+        component={VehicleScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.BANKINGSECTION}
+        component={BankingSection}
       />
     </Stack.Navigator>
   );
