@@ -71,3 +71,9 @@ export default function App() {
 //"lokeash_agarwal"
 //979defe4-3256-4544-ac3e-31e4d40b4fe5
 //subhasish_singha
+//git init
+// git add .
+// git commit -m "Initial commit"
+// git branch -M main
+// git remote add origin YOUR_GITHUB_URL
+// git push -u origin main
