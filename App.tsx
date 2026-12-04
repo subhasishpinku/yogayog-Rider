@@ -40,6 +40,15 @@ export default function App() {
   );
 }
 //http://192.168.23.135:8082
+//npx create-expo-app@latest yogayogcollection --template
+//npm i expo-splash-screen
+//npm install -g eas-cli
+//eas login
+//eas whoami
+//eas init
+//eas build:configure
+//npx expo install --check
+//npx expo install expo-splash-screen
 //npx expo run:android 
 //npx depcheck
 //npm uninstall package-name

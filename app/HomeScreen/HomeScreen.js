@@ -32,6 +32,7 @@ const getTimeBasedGreeting = () => {
 
 const AnimatedOrderCard = ({ order, navigation, assignedBlinkOpacity }) => {
   const isAssigned = String(order.status || '').toLowerCase() === 'assigned';
+  console.log('Rendering order card for order:', order.code, 'Status:', order.status, 'isAssigned:', isAssigned);
   const statusText = order.status
     ? String(order.status).toLowerCase() === 'rider_accepted'
       ? 'Rider Accepted'
