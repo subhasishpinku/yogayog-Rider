@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import {
   View,
   ActivityIndicator,
@@ -6,9 +6,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
+import HomeContext from '../contexts/HomeContext';
+import navigationStrings from '../constants/navigationStrings';
 
 const BillDeskPayment = ({ route, navigation }) => {
   const { billdesk } = route.params || {};
+  const home = useContext(HomeContext) || {};
+  const [finishing, setFinishing] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const redirect = billdesk?.links?.find(
@@ -27,18 +31,26 @@ const BillDeskPayment = ({ route, navigation }) => {
       )
       .join('&');
 
-    return {
-      uri: redirect.href,
-      method: 'POST',
-      body,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        authorization: redirect.headers?.authorization,
-      },
-    };
+    // react-native-webview does not support source.headers for POST requests.
+    // BillDesk's redirect parameters are submitted as the POST form body.
+    return { uri: redirect.href, method: 'POST', body };
   }, [redirect]);
 
-  if (!paymentSource || !paymentSource.headers.authorization) {
+  const handleNavigation = async (event) => {
+    if (!route.params?.national || finishing) return;
+    const url = String(event.nativeEvent?.url || '').toLowerCase();
+    if (!/(success|approved|completed|transactionstatus)/.test(url)) return;
+    setFinishing(true);
+    try {
+      const order = await home.createBookingOrder({ ...route.params.orderPayload, payment_method: 'ONLINE' });
+      navigation.replace(navigationStrings.BOOKINGNATIONALSUCESS, { order });
+    } catch (error) {
+      setFinishing(false);
+      console.log('[National BillDesk] order creation error:', error);
+    }
+  };
+
+  if (!paymentSource) {
     return (
       <View style={styles.center}>
         <Text>Invalid BillDesk payment details.</Text>
@@ -63,6 +75,7 @@ const BillDeskPayment = ({ route, navigation }) => {
         domStorageEnabled
         onLoadEnd={() => setLoading(false)}
         onError={() => setLoading(false)}
+        onNavigationStateChange={handleNavigation}
         onHttpError={event => {
           console.log('Payment HTTP error:', event.nativeEvent.statusCode);
         }}

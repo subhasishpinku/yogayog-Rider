@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { useNavigationContainerRef } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import HomeStack from './app/Navigation/HomeStack';
 import { AuthProvider } from "./app/contexts/AuthContext"; // adjust path
@@ -28,14 +29,16 @@ export default function App() {
   return (
     <>
       <StatusBar style="light" />
-      <AuthProvider >
-        <HomeProvider navigationRef={navigationRef}>
-      <NavigationContainer ref={navigationRef}>
-        <DeviceStatusChecker navigationRef={navigationRef} />
-        <HomeStack />
-      </NavigationContainer>
-      </HomeProvider>
-      </AuthProvider>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <HomeProvider navigationRef={navigationRef}>
+            <NavigationContainer ref={navigationRef}>
+              <DeviceStatusChecker navigationRef={navigationRef} />
+              <HomeStack />
+            </NavigationContainer>
+          </HomeProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
     </>
   );
 }

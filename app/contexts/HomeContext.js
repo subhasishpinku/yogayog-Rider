@@ -457,6 +457,147 @@ export const HomeProvider = ({ children, navigationRef }) => {
     [fetchRiderEarnings]
   );
 
+  const fetchBookingLocations = useCallback(async (serviceId = 1, customerId = null) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const params = { service_id: serviceId };
+    if (customerId !== null && customerId !== undefined && String(customerId).trim()) {
+      params.customer_id = Number(customerId) || String(customerId);
+    }
+    const endpoint = params.customer_id ? 'rider/customer-locations' : 'locations';
+    console.log(`[Booking API] GET ${endpoint} request:`, params);
+    const response = await axiosInstance.get(endpoint, { params, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log(`[Booking API] GET ${endpoint} response:`, response.status, response.data);
+    if (!response.data?.success || !Array.isArray(response.data?.addresses)) {
+      throw new Error(response.data?.message || 'Unable to load saved locations.');
+    }
+    return response.data.addresses;
+  }, []);
+
+  const fetchCustomerDetailsByMobile = useCallback(async (mobile) => {
+    const cleanMobile = String(mobile || '').replace(/\D/g, '');
+    if (!/^\d{10}$/.test(cleanMobile)) {
+      throw new Error('Please enter a valid 10-digit phone number.');
+    }
+
+    const token = await AsyncStorage.getItem('authToken');
+    console.log('[Customer API] GET rider/get-customer-details request:', { mobile: cleanMobile });
+    const response = await axiosInstance.get('rider/get-customer-details', {
+      params: { mobile: cleanMobile },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Customer API] GET rider/get-customer-details response:', response.status, response.data);
+
+    if (!response.data?.success || !response.data?.customer) {
+      throw new Error(response.data?.message || 'Customer details not found.');
+    }
+
+    const customer = response.data.customer;
+    await AsyncStorage.multiSet([
+      ['bookingCustomer', JSON.stringify(customer)],
+      ['bookingCustomerId', String(customer.id ?? '')],
+      ['customerId', String(customer.id ?? '')],
+      ['bookingCustomerMainId', String(customer.main_id ?? '')],
+      ['bookingCustomerMobile', String(customer.mobile ?? cleanMobile)],
+    ]);
+    return customer;
+  }, []);
+
+  const checkBookingPincode = useCallback(async (pincode) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const response = await axiosInstance.get('check/pincode-serviceability', {
+      params: { pincode },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Booking API] GET pincode-serviceability response:', response.status, response.data);
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Unable to check pincode serviceability.');
+    }
+    return response.data;
+  }, []);
+
+  const saveBookingLocation = useCallback(async ({ type, payload }) => {
+    const endpoint = type === 'drop'
+      ? 'rider/customer-locations/drop'
+      : 'rider/customer-locations/pickup';
+    const token = await AsyncStorage.getItem('authToken');
+    console.log(`[Booking API] POST ${endpoint} request payload:`, payload);
+    const response = await axiosInstance.post(endpoint, payload, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log(`[Booking API] POST ${endpoint} response:`, response.status, response.data);
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Unable to save location.');
+    }
+    return response.data;
+  }, []);
+
+  const fetchBookingRates = useCallback(async (payload, customerId = null) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const requestPayload = { ...payload };
+    if (customerId !== null && customerId !== undefined && String(customerId).trim()) {
+      requestPayload.customer_id = Number(customerId) || String(customerId);
+    }
+    const endpoint = requestPayload.customer_id ? 'rider/customer-rates' : 'rates';
+    console.log(`[Booking API] POST ${endpoint} request payload:`, requestPayload);
+    const response = await axiosInstance.post(endpoint, requestPayload, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log(`[Booking API] POST ${endpoint} response:`, response.status, response.data);
+    if (!response.data?.success || !Array.isArray(response.data?.rates)) {
+      throw new Error(response.data?.message || 'Unable to calculate delivery rates.');
+    }
+    return response.data;
+  }, []);
+
+  const createBookingOrder = useCallback(async (payload) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const response = await axiosInstance.post('order/create', payload, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] POST order/create payload:', payload);
+    console.log('[Booking API] POST order/create response:', response.status, response.data);
+    if (!response.data?.success || !response.data?.order) {
+      throw new Error(response.data?.message || 'Unable to create booking.');
+    }
+    return response.data;
+  }, []);
+
+  const createBookingPayment = useCallback(async (payload) => {
+    const token = await AsyncStorage.getItem('authToken');
+    console.log('[Booking API] POST rider/payment/create-agent request payload:', payload);
+    const response = await axiosInstance.post('rider/payment/create-agent', payload, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] POST rider/payment/create-agent response:', response.status, response.data);
+    if (response.data?.success === false) throw new Error(response.data?.message || 'Unable to initialize payment.');
+    return response.data;
+  }, []);
+
+  const fetchBookingInvoices = useCallback(async (orderId) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const response = await axiosInstance.get('orders/invoices', {
+      params: orderId ? { order_id: orderId } : undefined,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Booking API] GET orders/invoices response:', response.status, response.data);
+    if (response.data?.success === false) throw new Error(response.data?.message || 'Unable to load invoice details.');
+    return response.data?.invoices || response.data?.data || response.data;
+  }, []);
+
+  const fetchBookingWalletBalance = useCallback(async () => {
+    const token = await AsyncStorage.getItem('authToken');
+    const response = await axiosInstance.get('rider/wallet-ledger', { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] GET rider/wallet-ledger response:', response.status, response.data);
+    if (!response.data || typeof response.data !== 'object') {
+      throw new Error(response.data?.message || 'Unable to load wallet balance.');
+    }
+    const data = response.data?.data || response.data;
+    return Number(data?.current_balance ?? data?.wallet_balance ?? response.data?.current_balance ?? 0);
+  }, []);
+
+  const payBookingFromWallet = useCallback(async (amount) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const response = await axiosInstance.post('customer-wallet-pay', null, { params: { amount }, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] POST customer-wallet-pay payload:', { amount });
+    console.log('[Booking API] POST customer-wallet-pay response:', response.status, response.data);
+    if (response.data?.success === false) {
+      throw new Error(response.data?.message || 'Unable to debit wallet balance.');
+    }
+    return response.data;
+  }, []);
+
   const fetchRiderTripDetails = useCallback(async (orderId) => {
     if (!orderId) {
       throw new Error('Order ID is required to load trip details.');
@@ -1027,6 +1168,16 @@ export const HomeProvider = ({ children, navigationRef }) => {
         createRiderBillDeskPayment,
         fetchRiderEarnings,
         fetchRiderTodaysEarnings,
+        fetchBookingLocations,
+        fetchCustomerDetailsByMobile,
+        checkBookingPincode,
+        saveBookingLocation,
+        fetchBookingRates,
+        createBookingOrder,
+        createBookingPayment,
+        fetchBookingInvoices,
+        fetchBookingWalletBalance,
+        payBookingFromWallet,
         fetchRiderTripDetails,
         acceptRiderOrder,
         updateRiderOrderStatus,

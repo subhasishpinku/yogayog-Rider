@@ -10,13 +10,28 @@ import { useAuth } from '../contexts/AuthContext';
 const bikeLogo = require('../image/bike4.gif');
 // Side-view delivery bike used by the left-to-right splash animation.
 const runningBike = require('../image/bike5.gif');
+const subtitleText = 'AGENT APP';
 
 const SplashScreen = ({ navigation }) => {
   const progress = useRef(new Animated.Value(0)).current;
   const wordmarkScale = useRef(new Animated.Value(0.96)).current;
   const bikeTranslateX = useRef(new Animated.Value(-Dimensions.get('window').width - 70)).current;
   const [splashFinished, setSplashFinished] = useState(false);
+  const [typedSubtitle, setTypedSubtitle] = useState('');
   const { isAuthenticated, isAuthLoading } = useAuth();
+
+  useEffect(() => {
+    let characterIndex = 0;
+    const typewriter = setInterval(() => {
+      characterIndex += 1;
+      setTypedSubtitle(subtitleText.slice(0, characterIndex));
+      if (characterIndex >= subtitleText.length) {
+        clearInterval(typewriter);
+      }
+    }, 110);
+
+    return () => clearInterval(typewriter);
+  }, []);
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -81,7 +96,7 @@ const SplashScreen = ({ navigation }) => {
       navigation.replace(
         isAuthenticated
           ? navigationStrings.DASHBOARDSCREEN
-          : navigationStrings.LOGINSCREEN
+          : navigationStrings.CHOOSEMODESCREEN
       );
     }
   }, [isAuthenticated, isAuthLoading, navigation, splashFinished]);
@@ -114,7 +129,7 @@ const SplashScreen = ({ navigation }) => {
             resizeMode="contain"
             accessibilityLabel="Yogayog rider"
           />
-          <Text style={styles.subtitle}>RIDER PARTNER APP</Text>
+          <Text style={styles.subtitle}>{typedSubtitle}</Text>
         </View>
       </View>
 

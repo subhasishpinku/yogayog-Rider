@@ -41,6 +41,30 @@ import ItemMissingScreen from '../RTODetails/ItemMissingScreen';
 import ShipmentDamagedScreen from '../RTODetails/ShipmentDamagedScreen';
 import VehicleScreen from '../ALLProfileScreen/VehicleScreen';
 import BankingSection from '../ALLProfileScreen/BankingSection';
+import NewBooking from '../NewBooking/NewBooking';
+import BikeScreen from '../BikeScreen/BikeScreen';
+import TruckScreen from '../TruckScreen/TruckScreen';
+import NationalScreen from '../NationalScreen/NationalScreen';
+import NationalScreenExport from '../NationalScreenExport/NationalScreenExport';
+import NationalScreenImport from '../NationalScreenImport/NationalScreenImport';
+import ChooseBikeScreen from '../BikeScreen/ChooseBikeScreen';
+import ConfirmBikeBooking from '../BikeScreen/ConfirmBikeBooking';
+import WalletBikePayment from '../BikeScreen/WalletBikePayment';
+import BookingSuccess from '../BikeScreen/BookingSuccess';
+import BookingTruckSuccessScreen from '../TruckScreen/BookingTruckSuccessScreen';
+import ChooseTruckScreen from '../TruckScreen/ChooseTruckScreen';
+import PaymentTruckScreen from '../TruckScreen/PaymentTruckScreen';
+import PaymentTruckWalletScreen from '../TruckScreen/PaymentTruckWalletScreen';
+import TruckConfirmScreen from '../TruckScreen/TruckConfirmScreen';
+import ChooseModeScreen from '../SplashScreen/ChooseModeScreen';
+import PaymentBikeScreen
+ from '../BikeScreen/PaymentBikeScreen';
+import BookingBikeSuccess from '../BikeScreen/BookingBikeSuccess';
+import SelectNationalPackage from '../NationalScreen/SelectNationalPackage';
+import ChooseCourier from '../NationalScreen/ChooseCourier';
+import ConfirmOrderNational from '../NationalScreen/ConfirmOrderNational';
+import PaymentNationalScreen from '../NationalScreen/PaymentNationalScreen';
+import BookingNationalSuccess from '../BikeScreen/BookingNationalSuccess';
 const Stack = createNativeStackNavigator();
 
 const HomeStack = () => {
@@ -203,11 +227,111 @@ const HomeStack = () => {
         name={navigationStrings.BANKINGSECTION}
         component={BankingSection}
       />
+         <Stack.Screen
+        name={navigationStrings.NEWBOOKING}
+        component={NewBooking}
+      />
+
+       <Stack.Screen
+        name={navigationStrings.BIKESCREEN}
+        component={BikeScreen}
+      />
+      <Stack.Screen
+        name={navigationStrings.TRUCKSCREEN}
+        component={TruckScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.NATIONALSCREEN}
+        component={NationalScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.NATIONALSCREENIMPORT}
+        component={NationalScreenImport}
+      />
+         <Stack.Screen
+        name={navigationStrings.NATIONALSCREENEXPORT}
+        component={NationalScreenExport}
+      />
+
+
+          <Stack.Screen
+        name={navigationStrings.CHOOSEBIKESCREEN}
+        component={ChooseBikeScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.CONFIRMBOOKING}
+        component={ConfirmBikeBooking}
+      />
+         <Stack.Screen
+        name={navigationStrings.WALLETBIKEPAYMENT}
+        component={WalletBikePayment}
+      />
+      <Stack.Screen
+        name={navigationStrings.BOOKINGSUCCESS}
+        component={BookingSuccess}
+      />
+
+
+               <Stack.Screen
+        name={navigationStrings.BOOKINGTRUCKSUCCESSSCREEN}
+        component={BookingTruckSuccessScreen}
+      />
+
+
+          <Stack.Screen
+        name={navigationStrings.CHOOSETRUCKSCREEN}
+        component={ChooseTruckScreen}
+      />
+        <Stack.Screen
+        name={navigationStrings.PAYMENTTRUCKSCREEN}
+        component={PaymentTruckScreen}
+      />
+         <Stack.Screen
+        name={navigationStrings.PAYMENTTRUCKWALLETSCREEN}
+        component={PaymentTruckWalletScreen}
+      />
+      <Stack.Screen
+        name={navigationStrings.TRUCKCONFIRMSCREEN}
+        component={TruckConfirmScreen}
+      />
+       <Stack.Screen
+        name={navigationStrings.CHOOSEMODESCREEN}
+        component={ChooseModeScreen}
+      />
+
+     <Stack.Screen
+        name={navigationStrings.PAYMENTBIKESCREEN}
+        component={PaymentBikeScreen}
+      />
+       <Stack.Screen
+        name={navigationStrings.BOOKINGBIKESUCCESS}
+        component={BookingBikeSuccess}
+      />
+        <Stack.Screen
+        name={navigationStrings.SELECTNATIONALPACKAGE}
+        component={SelectNationalPackage}
+      />
+         <Stack.Screen
+        name={navigationStrings.CHOOOSECOURIER}
+        component={ChooseCourier}
+      />
+ 
+     <Stack.Screen
+        name={navigationStrings.CONFIRMORDERNATIONAL}
+        component={ConfirmOrderNational}
+      />
+    <Stack.Screen
+        name={navigationStrings.PAYMENTNATIONALSCRENN}
+        component={PaymentNationalScreen}
+      />
+    <Stack.Screen
+            name={navigationStrings.BOOKINGNATIONALSUCESS}
+            component={BookingNationalSuccess}
+          />
+ 
     </Stack.Navigator>
   );
 };
 
 export default HomeStack;
-
-
 

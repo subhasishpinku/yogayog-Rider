@@ -10,9 +10,11 @@ import { useAuth } from '../contexts/AuthContext';
 const yogayogLogo = require('../../assets/yogayoglogo2.png');
 const logoBike = require('../image/bike4.gif');
 
-const LoginScreen = ({ navigation }) => {
+const LoginScreen = ({ navigation, route }) => {
   const [phone, setPhone] = useState('');
-  const [role] = useState('bike');
+  const loginAs = route?.params?.role || 'rider';
+  const role = loginAs === 'rider' ? 'bike' : loginAs;
+  const greeting = route?.params?.greeting || (loginAs === 'agent' ? 'Welcome, Agent' : 'Welcome, Rider');
   const logoScale = useRef(new Animated.Value(1)).current;
   const logoTranslateY = useRef(new Animated.Value(0)).current;
   const { authError, clearAuthError, isSendingOtp, sendOtp } = useAuth();
@@ -61,7 +63,7 @@ const LoginScreen = ({ navigation }) => {
     const normalizedPhone = phone.replace(/\D/g, '');
 
     try {
-      const response = await sendOtp(phone);
+      const response = await sendOtp(phone, loginAs);
 
       if (response?.success && response?.already_in_use) {
         navigation.navigate(navigationStrings.VERIFYOTP, {
@@ -125,7 +127,7 @@ const LoginScreen = ({ navigation }) => {
         </View>
         <View style={styles.heroCopy}>
           <Text style={styles.welcomeEmoji}>👋︎</Text>
-          <Text style={styles.title}>Welcome, Rider!</Text>
+          <Text style={styles.title}>{greeting}!</Text>
           <Text style={styles.description}>Enter your mobile number to{`\n`}continue</Text>
         </View>
       </View>

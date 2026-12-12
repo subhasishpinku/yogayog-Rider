@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Image, Modal, Pressable, RefreshControl, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, PanResponder, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import { Camera, CameraView } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
@@ -20,6 +21,7 @@ const RIDER_AVAILABILITY_KEY = 'riderAvailability';
 const LIVE_LOCATION_ORDER_ID_KEY = 'YOGAYOG_LIVE_LOCATION_ORDER_ID';
 const LIVE_LOCATION_FLAG_KEY = 'YOGAYOG_LIVE_LOCATION_FLAG';
 const barcodeImage = require('../image/barcode.png');
+const googlePlacesApiKey = 'AIzaSyC6atqg-XZ8SVzSlLrt5W5mhCgkG-8h6Lo';
 
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
@@ -135,8 +137,41 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   const [isScannerVisible, setIsScannerVisible] = useState(false);
   const [hasScanned, setHasScanned] = useState(false);
   const [isOnlineUpdating, setIsOnlineUpdating] = useState(false);
+  const [isNewBookingDialogVisible, setIsNewBookingDialogVisible] = useState(false);
+  const [newBookingPhone, setNewBookingPhone] = useState('');
+  const [newBookingLoading, setNewBookingLoading] = useState(false);
+  const [newBookingError, setNewBookingError] = useState('');
+  const [newBookingCustomer, setNewBookingCustomer] = useState(null);
+  const [isNewBookingAddressSearchVisible, setIsNewBookingAddressSearchVisible] = useState(false);
+  const [newBookingAddressSearch, setNewBookingAddressSearch] = useState('');
+  const [newBookingAddressSuggestions, setNewBookingAddressSuggestions] = useState([]);
+  const [newBookingAddressLoading, setNewBookingAddressLoading] = useState(false);
+  const [isNewBookingExpanded, setIsNewBookingExpanded] = useState(false);
+  const newBookingSheetDragY = useRef(new Animated.Value(0)).current;
+  const newBookingLookupPhoneRef = useRef('');
+  const newBookingSheetPanResponder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 8,
+    onPanResponderGrant: () => {
+      newBookingSheetDragY.setValue(0);
+    },
+    onPanResponderMove: (_, gesture) => {
+      const clampedDy = Math.max(-180, Math.min(280, gesture.dy));
+      newBookingSheetDragY.setValue(clampedDy);
+    },
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dy < -50) setIsNewBookingExpanded(true);
+      if (gesture.dy > 70) setIsNewBookingExpanded(false);
+      Animated.spring(newBookingSheetDragY, {
+        toValue: 0,
+        tension: 80,
+        friction: 10,
+        useNativeDriver: true,
+      }).start();
+    },
+  })).current;
   const assignedBlinkOpacity = useRef(new Animated.Value(1)).current;
   const logoScale = useRef(new Animated.Value(1)).current;
+  const newBookingIconOpacity = useRef(new Animated.Value(1)).current;
   const handWave = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -183,6 +218,27 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     return () => handAnimation.stop();
   }, [handWave]);
 
+  useEffect(() => {
+    const iconBlinkAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.delay(500),
+        Animated.timing(newBookingIconOpacity, {
+          toValue: 0.25,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+        Animated.timing(newBookingIconOpacity, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    iconBlinkAnimation.start();
+    return () => iconBlinkAnimation.stop();
+  }, [newBookingIconOpacity]);
+
   const handRotation = handWave.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-18deg', '0deg', '18deg'],
@@ -202,6 +258,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     todayEarnings,
     todayDelivered,
     earningsByPeriod,
+    fetchCustomerDetailsByMobile,
   } = useHome();
   const isOnline = riderOnlineStatus;
   const [optimisticOnlineStatus, setOptimisticOnlineStatus] = useState(null);
@@ -454,6 +511,133 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
       setIsOnlineUpdating(false);
     }
   };
+
+  const openNewBookingDialog = () => {
+    setNewBookingPhone('');
+    setNewBookingError('');
+    setNewBookingCustomer({ name: '', mobile: '', address: '', city: '', pin: '', state: '' });
+    newBookingLookupPhoneRef.current = '';
+    setIsNewBookingAddressSearchVisible(false);
+    setNewBookingAddressSearch('');
+    setNewBookingAddressSuggestions([]);
+    setIsNewBookingExpanded(true);
+    setIsNewBookingDialogVisible(true);
+  };
+
+  const handleNewBooking = async (phoneOverride = newBookingPhone) => {
+    const mobile = phoneOverride.replace(/\D/g, '');
+    if (!/^\d{10}$/.test(mobile)) {
+      setNewBookingError('Enter a valid 10-digit phone number.');
+      return;
+    }
+
+    setNewBookingLoading(true);
+    setNewBookingError('');
+    try {
+      const customer = await fetchCustomerDetailsByMobile(mobile);
+      setNewBookingCustomer(customer);
+    } catch (error) {
+      setNewBookingError(error?.response?.data?.message || error?.message || 'Customer details not found.');
+    } finally {
+      setNewBookingLoading(false);
+    }
+  };
+
+  const handleNewBookingPhoneChange = (value) => {
+    const mobile = value.replace(/\D/g, '').slice(0, 10);
+    setNewBookingPhone(mobile);
+    setNewBookingError('');
+    setNewBookingCustomer((current) => ({
+      ...(current || {}),
+      name: '',
+      mobile: '',
+      address: '',
+      city: '',
+      pin: '',
+      state: '',
+    }));
+
+    if (mobile.length < 10) {
+      newBookingLookupPhoneRef.current = '';
+      return;
+    }
+
+    if (newBookingLookupPhoneRef.current === mobile || newBookingLoading) return;
+    newBookingLookupPhoneRef.current = mobile;
+    handleNewBooking(mobile);
+  };
+
+  const updateNewBookingCustomer = (key, value) => {
+    setNewBookingCustomer((current) => ({ ...(current || {}), [key]: value }));
+  };
+
+  useEffect(() => {
+    if (!isNewBookingAddressSearchVisible || newBookingAddressSearch.trim().length < 2) {
+      setNewBookingAddressSuggestions([]);
+      return undefined;
+    }
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      setNewBookingAddressLoading(true);
+      try {
+        const response = await axios.get('https://maps.googleapis.com/maps/api/place/autocomplete/json', {
+          params: {
+            input: newBookingAddressSearch.trim(),
+            key: googlePlacesApiKey,
+            components: 'country:in',
+            location: '22.5726,88.3639',
+            radius: 50000,
+            strictbounds: true,
+          },
+        });
+        if (active) setNewBookingAddressSuggestions(response.data?.predictions || []);
+      } catch (error) {
+        if (active) setNewBookingError(error?.message || 'Unable to search addresses.');
+      } finally {
+        if (active) setNewBookingAddressLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isNewBookingAddressSearchVisible, newBookingAddressSearch]);
+
+  const selectNewBookingAddressSuggestion = async (suggestion) => {
+    setNewBookingAddressLoading(true);
+    try {
+      const response = await axios.get('https://maps.googleapis.com/maps/api/place/details/json', {
+        params: {
+          place_id: suggestion.place_id,
+          fields: 'formatted_address,address_components,geometry',
+          key: googlePlacesApiKey,
+        },
+      });
+      const result = response.data?.result || {};
+      const components = result.address_components || [];
+      const component = (type) => components.find((item) => item.types?.includes(type))?.long_name || '';
+      updateNewBookingCustomer('address', result.formatted_address || suggestion.description || '');
+      updateNewBookingCustomer('city', component('locality') || component('postal_town') || component('administrative_area_level_2'));
+      updateNewBookingCustomer('pin', component('postal_code'));
+      updateNewBookingCustomer('state', component('administrative_area_level_1'));
+      setIsNewBookingAddressSearchVisible(false);
+    } catch (error) {
+      setNewBookingError(error?.message || 'Unable to load selected address.');
+    } finally {
+      setNewBookingAddressLoading(false);
+    }
+  };
+
+  const openCustomerBooking = () => {
+    if (!newBookingCustomer?.id) return;
+    setIsNewBookingDialogVisible(false);
+    navigation.navigate(navigationStrings.NEWBOOKING, {
+      customerId: newBookingCustomer.id,
+      customer: newBookingCustomer,
+    });
+  };
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
@@ -523,6 +707,15 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
       {hasRiderName && (
         <View style={styles.nameHomeRow}>
           <Text style={styles.name}>{riderName}</Text>
+          <Pressable
+            accessibilityLabel="Open new booking"
+            accessibilityRole="button"
+            style={styles.newBookingButton}
+            onPress={openNewBookingDialog}
+          >
+            <Animated.Text style={[styles.newBookingIcon, { opacity: newBookingIconOpacity }]}>📦</Animated.Text>
+            <Text style={styles.newBookingButtonText}>New Booking</Text>
+          </Pressable>
         </View>
       )}
       <View style={styles.statusCard}>
@@ -724,6 +917,180 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
             </View>
             <View style={styles.scannerFrame} />
             <Text style={styles.scannerHint}>Place the QR code or barcode inside the frame</Text>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={isNewBookingDialogVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !newBookingLoading && setIsNewBookingDialogVisible(false)}
+      >
+        <View style={styles.newBookingDialogBackdrop}>
+          <ScrollView
+            style={styles.newBookingDialogScroll}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            nestedScrollEnabled
+            contentContainerStyle={styles.newBookingDialogScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+          <Animated.View
+            style={[
+              styles.newBookingDialog,
+              isNewBookingExpanded ? styles.newBookingDialogExpanded : styles.newBookingDialogCollapsed,
+              { transform: [{ translateY: newBookingSheetDragY }] },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="adjustable"
+              accessibilityLabel="Drag to expand New Booking"
+              style={styles.newBookingSheetHandleArea}
+              {...newBookingSheetPanResponder.panHandlers}
+            >
+              <View style={styles.newBookingSheetHandle} />
+            </Pressable>
+            <Text style={styles.newBookingDialogTitle}>New Booking</Text>
+            <Text style={styles.newBookingDialogSubtitle}>Enter customer phone number</Text>
+            <TextInput
+              value={newBookingPhone}
+              onChangeText={handleNewBookingPhoneChange}
+              placeholder="Customer phone number"
+              placeholderTextColor="#92929A"
+              keyboardType="phone-pad"
+              maxLength={10}
+              autoFocus
+              style={styles.newBookingPhoneInput}
+            />
+            <View style={styles.newBookingCustomerCard}>
+              <Text style={styles.newBookingCustomerTitle}>Customer details</Text>
+              <View style={styles.newBookingCustomerFieldRow}>
+                <TextInput
+                  value={newBookingCustomer?.name || ''}
+                  onChangeText={(value) => updateNewBookingCustomer('name', value)}
+                  placeholder="Name"
+                  placeholderTextColor="#92929A"
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                />
+                <TextInput
+                  value={newBookingCustomer?.mobile || ''}
+                  onChangeText={(value) => updateNewBookingCustomer('mobile', value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="Mobile"
+                  placeholderTextColor="#92929A"
+                  keyboardType="phone-pad"
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                />
+              </View>
+              <Pressable
+                style={styles.newBookingCustomerInput}
+                onPress={() => {
+                  setNewBookingError('');
+                  setNewBookingAddressSearch(newBookingCustomer?.address || '');
+                  setNewBookingAddressSuggestions([]);
+                  setIsNewBookingAddressSearchVisible(true);
+                }}
+              >
+                <Text style={newBookingCustomer?.address ? styles.newBookingAddressValue : styles.newBookingAddressPlaceholder}>
+                  {newBookingCustomer?.address || 'Address'}
+                </Text>
+              </Pressable>
+              <View style={styles.newBookingCustomerFieldRow}>
+                <TextInput
+                  value={newBookingCustomer?.city || ''}
+                  onChangeText={(value) => updateNewBookingCustomer('city', value)}
+                  placeholder="City"
+                  placeholderTextColor="#92929A"
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                />
+                <TextInput
+                  value={newBookingCustomer?.pin || ''}
+                  onChangeText={(value) => updateNewBookingCustomer('pin', value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="PIN"
+                  placeholderTextColor="#92929A"
+                  keyboardType="number-pad"
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                />
+              </View>
+              <TextInput
+                value={newBookingCustomer?.state || ''}
+                onChangeText={(value) => updateNewBookingCustomer('state', value)}
+                placeholder="State"
+                placeholderTextColor="#92929A"
+                style={styles.newBookingCustomerInput}
+              />
+            </View>
+            {!!newBookingError && <Text style={styles.newBookingDialogError}>{newBookingError}</Text>}
+            <View style={styles.newBookingDialogActions}>
+              <Pressable
+                style={styles.newBookingCancelButton}
+                onPress={() => setIsNewBookingDialogVisible(false)}
+                disabled={newBookingLoading}
+              >
+                <Text style={styles.newBookingCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.newBookingContinueButton, newBookingLoading && { opacity: 0.6 }]}
+                onPress={newBookingCustomer?.id ? openCustomerBooking : handleNewBooking}
+                disabled={newBookingLoading}
+              >
+                {newBookingLoading ? <ActivityIndicator color="#080808" /> : <Text style={styles.newBookingContinueText}>{newBookingCustomer?.id ? 'Open New Booking' : 'Continue'}</Text>}
+              </Pressable>
+            </View>
+          </Animated.View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={isNewBookingAddressSearchVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsNewBookingAddressSearchVisible(false)}
+      >
+        <View style={styles.newBookingAddressSearchBackdrop}>
+          <View style={styles.newBookingAddressSearchDialog}>
+            <Text style={styles.newBookingAddressSearchTitle}>Search Address</Text>
+            <View style={styles.newBookingAddressSearchBox}>
+              <Text style={styles.newBookingAddressSearchIcon}>⌕</Text>
+              <TextInput
+                autoFocus
+                value={newBookingAddressSearch}
+                onChangeText={setNewBookingAddressSearch}
+                placeholder="Search address, city or pincode"
+                placeholderTextColor="#92929A"
+                style={styles.newBookingAddressSearchInput}
+              />
+            </View>
+            {newBookingAddressLoading ? (
+              <ActivityIndicator color="#7656A6" style={styles.newBookingAddressSearchLoader} />
+            ) : (
+              <ScrollView
+                style={styles.newBookingAddressSuggestionList}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {newBookingAddressSuggestions.map((suggestion) => (
+                  <Pressable
+                    key={suggestion.place_id}
+                    style={styles.newBookingAddressSuggestion}
+                    onPress={() => selectNewBookingAddressSuggestion(suggestion)}
+                  >
+                    <Text style={styles.newBookingAddressSuggestionIcon}>⌖</Text>
+                    <Text style={styles.newBookingAddressSuggestionText}>{suggestion.description}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+            {!newBookingAddressLoading && newBookingAddressSearch.trim().length >= 2 && !newBookingAddressSuggestions.length && (
+              <Text style={styles.newBookingAddressEmpty}>No matching addresses found.</Text>
+            )}
+            <Pressable
+              style={styles.newBookingAddressCancel}
+              onPress={() => setIsNewBookingAddressSearchVisible(false)}
+            >
+              <Text style={styles.newBookingAddressCancelText}>Cancel</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>

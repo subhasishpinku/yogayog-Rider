@@ -39,7 +39,7 @@ export const AuthProvider = ({ children }) => {
     restoreSession();
   }, []);
 
-  const sendOtp = useCallback(async (mobile) => {
+  const sendOtp = useCallback(async (mobile, loginAs = 'rider') => {
     const normalizedMobile = String(mobile || '').replace(/\D/g, '');
 
     if (normalizedMobile.length !== 10) {
@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }) => {
 
     try {
       const response = await axiosInstance.post('auth/send-otp', {
-        login_as: 'rider',
+        login_as: loginAs,
         mobile: normalizedMobile,
       });
 
@@ -93,6 +93,21 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsSendingOtp(false);
     }
+  }, []);
+
+  const fetchLoginGreeting = useCallback(async (role = 'rider') => {
+    const normalizedRole = role === 'agent' ? 'agent' : 'rider';
+    const response = await axiosInstance.get('rider/login-greetings', {
+      params: { role: normalizedRole },
+    });
+
+    console.log('[AuthContext] login-greetings response:', normalizedRole, response.data);
+
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Unable to load login greeting.');
+    }
+
+    return response.data;
   }, []);
 
   const verifyOtp = useCallback(async (mobile, otp) => {
@@ -407,6 +422,7 @@ export const AuthProvider = ({ children }) => {
         isVerifyingOtp,
         riderProfile,
         fetchRiderProfile,
+        fetchLoginGreeting,
         logout,
         registerRider,
         sendEmailOtp,

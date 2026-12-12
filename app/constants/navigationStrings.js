@@ -38,6 +38,35 @@ export default {
   ITEMMISSINGSCREEN: 'ItemMissingScreen',
   SHIPMENTDAMAGEDSCREEN: 'ShipmentDamagedScreen',
   VEHICLESCREEN: 'VehicleScreen',
-  BANKINGSECTION: 'BankingSection'
+  BANKINGSECTION: 'BankingSection',
+  NEWBOOKING: 'NewBooking',
+  BIKESCREEN:'BikeScreen',
+  TRUCKSCREEN: 'TruckScreen',
+  NATIONALSCREEN: 'NAtionalScreen',
+  NATIONALSCREENIMPORT: 'NAtionalScreenImport',
+  NATIONALSCREENEXPORT: 'NAtionalScreenExport',
+  CHOOSEBIKESCREEN: 'ChooseBikeScreen',
+  CONFIRMBOOKING: 'ConfirmBikeBooking',
+  WALLETBIKEPAYMENT :'WalletBikePayment',
+  BOOKINGSUCCESS: 'BookingSuccess',
+  BOOKINGTRUCKSUCCESSSCREEN: 'BookingTruckSuccessScreen',
+  CHOOSETRUCKSCREEN: 'ChooseTruckScreen',
+  PAYMENTTRUCKSCREEN: 'PaymentTruckScreen',
+  PAYMENTTRUCKWALLETSCREEN: 'PaymentTruckWalletScreen',
+  TRUCKCONFIRMSCREEN: 'TruckConfirmScreen',
+  CHOOSEMODESCREEN: 'ChooseModeScreen',
+  PAYMENTBIKESCREEN: 'PaymentBikeScreen',
+  BOOKINGBIKESUCCESS : 'BookingBikeSuccess',
+  SELECTNATIONALPACKAGE: 'SelectNationalPackage',
+  CHOOOSECOURIER:'ChooseCourier',
+  CONFIRMORDERNATIONAL : 'ConfirmOrderNational',
+  PAYMENTNATIONALSCRENN: 'PaymentNationalScreen',
+  BOOKINGNATIONALSUCESS:'BookingNationalSuccess'
+
+
+
+
+
+
 };
 

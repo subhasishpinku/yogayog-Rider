@@ -80,7 +80,8 @@
             "useLegacyPackaging": true
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {
