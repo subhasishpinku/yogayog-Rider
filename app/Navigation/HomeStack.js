@@ -65,6 +65,12 @@ import ChooseCourier from '../NationalScreen/ChooseCourier';
 import ConfirmOrderNational from '../NationalScreen/ConfirmOrderNational';
 import PaymentNationalScreen from '../NationalScreen/PaymentNationalScreen';
 import BookingNationalSuccess from '../BikeScreen/BookingNationalSuccess';
+import NationalExportChooseCourier from '../NationalScreenExport/NationalExportChooseCourier';
+import NationalExportConfirmOrder from '../NationalScreenExport/NationalExportConfirmOrder';
+import NationalExportPayment from '../NationalScreenExport/NationalExportPayment';
+import NationalExportSelectPackage from '../NationalScreenExport/NationalExportSelectPackage';
+import NationalExportSuccessScreen from '../NationalScreenExport/NationalExportSuccessScreen';
+import NationalExportWalletScreen from '../NationalScreenExport/NationalExportWalletScreen';
 const Stack = createNativeStackNavigator();
 
 const HomeStack = () => {
@@ -328,7 +334,35 @@ const HomeStack = () => {
             name={navigationStrings.BOOKINGNATIONALSUCESS}
             component={BookingNationalSuccess}
           />
+
+
+             <Stack.Screen
+        name={navigationStrings.NATIONALEXPORTCHOOSECOURIER}
+        component={NationalExportChooseCourier}
+      />
+        <Stack.Screen
+        name={navigationStrings.NATIONALEXPORTCONFIRMORDER}
+        component={NationalExportConfirmOrder}
+      />
+         <Stack.Screen
+        name={navigationStrings.NATIONALEXPORTPAYMENT}
+        component={NationalExportPayment}
+      />
  
+     <Stack.Screen
+        name={navigationStrings.NATIONALEXPORTSELECTPACKAGE}
+        component={NationalExportSelectPackage}
+      />
+    <Stack.Screen
+        name={navigationStrings.NATIONALEXPORTSUCCESSSCREEN}
+        component={NationalExportSuccessScreen}
+      />
+    <Stack.Screen
+            name={navigationStrings.NATIONALEXPORTWALLETSCREEN}
+            component={NationalExportWalletScreen}
+          />
+
+
     </Stack.Navigator>
   );
 };

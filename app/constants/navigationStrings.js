@@ -61,10 +61,13 @@ export default {
   CHOOOSECOURIER:'ChooseCourier',
   CONFIRMORDERNATIONAL : 'ConfirmOrderNational',
   PAYMENTNATIONALSCRENN: 'PaymentNationalScreen',
-  BOOKINGNATIONALSUCESS:'BookingNationalSuccess'
-
-
-
+  BOOKINGNATIONALSUCESS:'BookingNationalSuccess',
+  NATIONALEXPORTCHOOSECOURIER: 'NationalExportChooseCourier',
+  NATIONALEXPORTCONFIRMORDER:'NationalExportConfirmOrder',
+  NATIONALEXPORTPAYMENT: 'NationalExportPayment',
+  NATIONALEXPORTSELECTPACKAGE : 'NationalExportSelectPackage',
+  NATIONALEXPORTSUCCESSSCREEN:'NationalExportSuccessScreen',
+  NATIONALEXPORTWALLETSCREEN: 'NationalExportWalletScreen',
 
 
 
