@@ -69,6 +69,12 @@ export default {
   NATIONALEXPORTSUCCESSSCREEN:'NationalExportSuccessScreen',
   NATIONALEXPORTWALLETSCREEN: 'NationalExportWalletScreen',
 
+  BOOKINGSUCCESSNATIONALSCREENIMPORT: 'BookingSuccessNationalScreenImport',
+  CHOOSECOURIERNATIONALSCREENIMPORT: 'ChooseCourierNationalScreenImport',
+  CONFIRMORDERNATIONALSCREENIMPORT: 'ConfirmOrderNationalScreenImport',
+  NATIONALSCREENIMPORTSELECTPACKAGE: 'NationalScreenImportSelectPackage',
+  PAYMENTNATIONALSCREENIMPORT : 'PaymentNationalScreenImport',
+  WALLETNATIONALSCREENIMPORT: 'WalletNationalScreenImport'
 
 
 };

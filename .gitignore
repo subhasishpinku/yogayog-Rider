@@ -40,3 +40,10 @@ yarn-error.*
 /ios
 /android
 .gradle-home/
+
+.gradle/
+.gradle-user/
+.g/
+node_modules/
+.expo/
+android/.gradle/

@@ -459,12 +459,13 @@ export const HomeProvider = ({ children, navigationRef }) => {
     [fetchRiderEarnings]
   );
 
-  const fetchBookingLocations = useCallback(async (serviceId = 1, customerId = null) => {
+  const fetchBookingLocations = useCallback(async (serviceId = 1, customerId = null, type = null) => {
     const token = await AsyncStorage.getItem('authToken');
     const params = { service_id: serviceId };
     if (customerId !== null && customerId !== undefined && String(customerId).trim()) {
       params.customer_id = Number(customerId) || String(customerId);
     }
+    if (type) params.type = type;
     const endpoint = params.customer_id ? 'rider/customer-locations' : 'locations';
     console.log(`[Booking API] GET ${endpoint} request:`, params);
     const response = await axiosInstance.get(endpoint, { params, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
@@ -574,6 +575,15 @@ export const HomeProvider = ({ children, navigationRef }) => {
     if (!response.data?.success) {
       throw new Error(response.data?.message || 'Unable to create post-paid booking.');
     }
+    return response.data;
+  }, []);
+
+  const createPostpaidBookingOrderDirect = useCallback(async (payload) => {
+    const token = await AsyncStorage.getItem('authToken');
+    console.log('[Booking API] POST rider/order/create-postpaid/agent payload:', payload);
+    const response = await axiosInstance.post('rider/order/create-postpaid/agent', payload, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] POST rider/order/create-postpaid/agent response:', response.status, response.data);
+    if (!response.data?.success) throw new Error(response.data?.message || 'Unable to create post-paid booking.');
     return response.data;
   }, []);
 
@@ -1208,6 +1218,7 @@ export const HomeProvider = ({ children, navigationRef }) => {
         fetchBookingRates,
         createBookingOrder,
         createPostpaidBookingOrder,
+        createPostpaidBookingOrderDirect,
         createBookingPayment,
         fetchBookingInvoices,
         fetchBookingWalletBalance,
