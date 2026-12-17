@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
+import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import HomeContext from '../contexts/HomeContext';
@@ -27,13 +28,70 @@ const NationalScreen = ({ navigation }) => {
   const [placesSearch, setPlacesSearch] = useState('');
   const [placeSuggestions, setPlaceSuggestions] = useState([]);
 
+  const fetchCurrentPickup = async (baseLocation = pickup) => {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) throw new Error('Location permission is required.');
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(async () => Location.getLastKnownPositionAsync({}));
+      if (!position?.coords) throw new Error('Current coordinates are unavailable.');
+      const [place] = await Location.reverseGeocodeAsync(position.coords);
+      const currentPickup = {
+        ...baseLocation,
+        address: [place?.name || place?.street, place?.street && place?.name !== place?.street ? place.street : '', place?.subregion || place?.city].filter(Boolean).join(', ') || 'Current location',
+        houseNo: place?.streetNumber || '',
+        city: place?.city || place?.subregion || '',
+        state: place?.region || '',
+        pincode: place?.postalCode || '',
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+      };
+      setPickup((previous) => ({ ...currentPickup, name: previous.name || currentPickup.name, mobile: previous.mobile || currentPickup.mobile }));
+      setDraft((previous) => ({ ...currentPickup, name: previous?.name || currentPickup.name, mobile: previous?.mobile || currentPickup.mobile }));
+      console.log('[NationalScreen] current pickup location:', currentPickup);
+      return currentPickup;
+    } catch (error) {
+      console.log('[NationalScreen] current pickup location error:', error);
+      return null;
+    }
+  };
+
   useEffect(() => { AsyncStorage.getItem('bookingCustomerId').then((id) => { setCustomerId(id); console.log('[NationalScreen] bookingCustomerId:', id); }); }, []);
+  useEffect(() => {
+    AsyncStorage.getItem('bookingCustomer').then((value) => {
+      if (!value) return;
+      const customer = JSON.parse(value);
+      setPickup((previous) => ({
+        ...previous,
+        name: String(customer.name || previous.name || ''),
+        mobile: String(customer.mobile || previous.mobile || ''),
+      }));
+      setDrop((previous) => ({
+        ...previous,
+        name: String(customer.name || previous.name || ''),
+        mobile: String(customer.mobile || previous.mobile || ''),
+      }));
+      setDraft((previous) => previous ? ({
+        ...previous,
+        name: String(customer.name || previous.name || ''),
+        mobile: String(customer.mobile || previous.mobile || ''),
+      }) : previous);
+      console.log('[NationalScreen] Pickup/Drop customer details:', { name: customer.name, mobile: customer.mobile });
+    }).catch((error) => console.log('[NationalScreen] bookingCustomer load error:', error));
+  }, []);
+  useEffect(() => { if (pickup.address === 'Tap to add pickup location') fetchCurrentPickup(pickup); }, []);
   const openSaved = async (which) => {
     setMode(which); setLocations([]); setSavedSearch('');
     try {
       const id = Number(customerId || await AsyncStorage.getItem('bookingCustomerId'));
-      const result = await fetchBookingLocations(serviceId, id);
-      setLocations(result.map(normalizeLocation).filter((item) => !item.flag || (which === 'pickup' ? ['pick', 'pickup'].includes(item.flag) : ['drop', 'delivery'].includes(item.flag))));
+      if (!Number.isInteger(id) || id <= 0) throw new Error('Customer ID is missing. Please select the customer again.');
+      const locationType = which === 'pickup' ? 'pick' : 'drop';
+      console.log('[NationalScreen] loading saved locations:', { customer_id: id, service_id: serviceId, type: locationType });
+      // The backend can return an inconsistent flag, so let the API type
+      // parameter decide the list instead of hiding a valid address locally.
+      const result = await fetchBookingLocations(serviceId, id, locationType);
+      const normalized = (result || []).map(normalizeLocation);
+      console.log('[NationalScreen] saved locations loaded:', { type: which, total: normalized.length });
+      setLocations(normalized);
     } catch (error) { Alert.alert('Saved address', error.message || 'Unable to load saved addresses.'); }
   };
   useEffect(() => {
@@ -57,7 +115,14 @@ const NationalScreen = ({ navigation }) => {
       setDraft(selected); setPlacesMode(null); setPlacesSearch(''); setPlaceSuggestions([]);
     } catch (error) { Alert.alert('Location search', error.message || 'Unable to load selected address.'); }
   };
-  const openDetails = (which) => { setDetails(which); setDraft({ ...(which === 'pickup' ? pickup : drop) }); };
+  const openDetails = async (which) => {
+    const current = which === 'pickup' ? pickup : drop;
+    setDetails(which);
+    setDraft({ ...current });
+    if (which !== 'pickup' || current.address !== 'Tap to add pickup location') return;
+    const currentPickup = await fetchCurrentPickup(current);
+    if (!currentPickup) Alert.alert('Pickup location', 'Unable to fetch current pickup address.');
+  };
   const saveDraft = () => {
     if (!draft?.address || !draft.pincode) return Alert.alert('Address required', 'Please select an address and enter PIN.');
     if (details === 'pickup') setPickup(draft); else setDrop(draft); setDetails(null);
@@ -66,7 +131,7 @@ const NationalScreen = ({ navigation }) => {
     <View style={[styles.addressHeader, { height: 40, margin: 7, marginBottom: 0 }, which === 'pickup' ? styles.pickupHeader : styles.dropHeader]}><View style={[styles.addressBadge, { width: 25, height: 25 }, which === 'pickup' ? styles.pickupBadge : styles.dropBadge]}><Text style={styles.addressBadgeText}>{which === 'pickup' ? 'P' : 'D'}</Text></View><Text style={styles.addressHeaderText}>{which.toUpperCase()}</Text><Pressable style={styles.savedAddressButton} onPress={() => openSaved(which)}><Text style={styles.savedAddressText}>▣ SAVED ADDRESS</Text></Pressable></View>
     <Pressable style={[styles.addressBody, { minHeight: 92, padding: 10 }]} onPress={() => openDetails(which)}><Text style={[styles.mapIcon, { fontSize: 28 }, which === 'pickup' && styles.pickupMapIcon]}>◫</Text><View style={[styles.addressCopy, { marginLeft: 14 }]}><Text style={styles.addressLabel}>{which.toUpperCase()}</Text><Text style={[styles.addressValue, { marginTop: 3, fontSize: 16 }]} numberOfLines={2}>{value.address}</Text>{value.city ? <Text style={[styles.addressMeta, { marginTop: 3 }]}>{value.city}</Text> : null}{value.pincode ? <Text style={[styles.addressMeta, { marginTop: 2 }]}>PIN: {value.pincode}</Text> : null}</View><Text style={styles.editText}>✎ Edit</Text></Pressable>
   </View>;
-  return <View style={styles.screen}><StatusBar style="dark" backgroundColor={colors.white} /><View style={styles.titleBar}><Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}><Text style={styles.titleBarBackText}>‹</Text></Pressable><Text style={styles.titleBarText}>National Details</Text><View style={styles.titleBarSpacer} /></View><ScrollView contentContainerStyle={[styles.content, { paddingTop: 8, paddingBottom: 10 }]}>{card('pickup', pickup)}{card('drop', drop)}{pickup.lat&&pickup.lng&&drop.lat&&drop.lng&&<MapView style={[styles.routeMap, { height: 350, marginBottom: 10, borderRadius: 0 }]} initialRegion={{ latitude:(pickup.lat+drop.lat)/2, longitude:(pickup.lng+drop.lng)/2, latitudeDelta:0.5, longitudeDelta:0.5 }}><Marker coordinate={{ latitude:pickup.lat, longitude:pickup.lng }} pinColor="#2487E8"/><Marker coordinate={{ latitude:drop.lat, longitude:drop.lng }} pinColor="#F0D400"/><Polyline coordinates={[{ latitude:pickup.lat, longitude:pickup.lng },{ latitude:drop.lat, longitude:drop.lng }]} strokeColor="#111" strokeWidth={4}/></MapView>}</ScrollView><View style={[styles.bottomBar, { paddingBottom: 12, paddingTop: 4 }]}><Pressable style={styles.primaryButton} onPress={() => navigation.navigate(navigationStrings.SELECTNATIONALPACKAGE, { pickup, drop, customerId })}><Text style={styles.primaryButtonText}>NEXT →</Text></Pressable></View>
+  return <View style={styles.screen}><StatusBar style="dark" backgroundColor={colors.white} /><View style={styles.titleBar}><Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}><Text style={styles.titleBarBackText}>‹</Text></Pressable><Text style={styles.titleBarText}>National Details</Text><View style={styles.titleBarSpacer} /></View><ScrollView contentContainerStyle={[styles.content, { paddingTop: 8, paddingBottom: 10 }]}>{card('pickup', pickup)}{card('drop', drop)}{pickup.lat&&pickup.lng&&drop.lat&&drop.lng&&<MapView style={[styles.routeMap, { height: 350, marginBottom: 10, borderRadius: 0 }]} initialRegion={{ latitude:(pickup.lat+drop.lat)/2, longitude:(pickup.lng+drop.lng)/2, latitudeDelta:0.5, longitudeDelta:0.5 }}><Marker coordinate={{ latitude:pickup.lat, longitude:pickup.lng }} pinColor="#2487E8"/><Marker coordinate={{ latitude:drop.lat, longitude:drop.lng }} pinColor="#F0D400"/><Polyline coordinates={[{ latitude:pickup.lat, longitude:pickup.lng },{ latitude:drop.lat, longitude:drop.lng }]} strokeColor="#111" strokeWidth={4}/></MapView>}</ScrollView><View style={[styles.bottomBar, { paddingBottom: 60, paddingTop: 4 }]}><Pressable style={styles.primaryButton} onPress={() => navigation.navigate(navigationStrings.SELECTNATIONALPACKAGE, { pickup, drop, customerId })}><Text style={styles.primaryButtonText}>NEXT →</Text></Pressable></View>
     <Modal visible={Boolean(mode)} transparent animationType="fade" onRequestClose={() => setMode(null)}><View style={styles.placesBackdrop}><View style={styles.locationModal}><Text style={styles.modalTitle}>Select {mode === 'pickup' ? 'Pickup' : 'Drop'} Location</Text><View style={styles.savedAddressSearchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput style={styles.searchInput} placeholder="Search address or city" value={savedSearch} onChangeText={setSavedSearch}/></View><ScrollView>{locations.filter((item) => !savedSearch.trim() || displayAddress(item).toLowerCase().includes(savedSearch.toLowerCase()) || item.name.toLowerCase().includes(savedSearch.toLowerCase())).length ? locations.filter((item) => !savedSearch.trim() || displayAddress(item).toLowerCase().includes(savedSearch.toLowerCase()) || item.name.toLowerCase().includes(savedSearch.toLowerCase())).map((item, index) => <Pressable key={`${item.id || index}`} style={styles.savedLocationCard} onPress={() => { mode === 'pickup' ? setPickup(item) : setDrop(item); setMode(null); }}><View style={styles.initialCircle}><Text style={styles.initialText}>{(item.name || '?').charAt(0)}</Text></View><View style={styles.savedLocationCopy}><Text style={styles.savedLocationName}>{item.name}</Text><Text style={styles.savedLocationPhone}>{item.mobile}</Text><Text style={styles.savedLocationAddress} numberOfLines={3}>{displayAddress(item)}</Text></View><Text style={styles.chevron}>›</Text></Pressable>) : <Text style={styles.emptyText}>Customer details not found</Text>}</ScrollView><Pressable style={styles.cancelButton} onPress={() => setMode(null)}><Text style={styles.cancelText}>Cancel</Text></Pressable></View></View></Modal>
     <Modal visible={Boolean(details)} transparent animationType="slide" onRequestClose={() => setDetails(null)}><View style={styles.modalBackdrop}><KeyboardAvoidingView style={styles.keyboardAvoiding} behavior="padding"><View style={styles.detailsSheet}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailsScrollContent}><View style={styles.sheetHandle}/><Text style={styles.modalTitle}>{details === 'pickup' ? 'Pickup' : 'Drop'} details</Text><Pressable style={styles.searchBox} onPress={() => { setPlacesMode(details); setPlacesSearch(''); setPlaceSuggestions([]); }}><Text style={styles.searchInput}>{draft?.address || (details === 'pickup' ? 'Tap to add pickup location' : 'Tap to add destination')}</Text><Text style={styles.searchIcon}>⌕</Text></Pressable>{[[['pincode','PIN'],['houseNo','House No']],[['city','City'],['state','State']],[['name','Name'],['mobile','Phone']]].map((row, index) => <View style={styles.fieldRow} key={index}>{row.map(([key, hint]) => <View key={key} style={styles.labeledField}><Text style={styles.fieldLabel}>{details === 'pickup' ? 'Pickup' : 'Drop'} {hint}</Text><TextInput style={styles.field} placeholder={`${details === 'pickup' ? 'Pickup' : 'Drop'} ${hint}`} value={draft?.[key] || ''} onChangeText={(value) => setDraft((old) => ({ ...old, [key]: value }))} keyboardType={key === 'pincode' || key === 'mobile' ? 'phone-pad' : 'default'}/></View>)}</View>)}<Pressable style={styles.sheetButton} onPress={saveDraft}><Text style={styles.sheetButtonText}>Confirm {details === 'pickup' ? 'Pickup' : 'Drop'} & Continue →</Text></Pressable></ScrollView></View></KeyboardAvoidingView></View></Modal>
     <Modal visible={Boolean(placesMode)} transparent animationType="fade" onRequestClose={() => setPlacesMode(null)}><View style={styles.placesBackdrop}><View style={styles.placesDialog}><Text style={styles.modalTitle}>Choose {placesMode === 'pickup' ? 'Pickup' : 'Drop'} Location</Text><View style={styles.placesSearchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput autoFocus style={styles.placesInput} placeholder="Search address, city or pincode" value={placesSearch} onChangeText={setPlacesSearch}/></View><ScrollView style={styles.placeSuggestionList}>{placeSuggestions.map((item) => <Pressable key={item.place_id} style={styles.placeSuggestion} onPress={() => selectPlace(item)}><Text style={styles.placePin}>⌖</Text><Text style={styles.placeDescription}>{item.description}</Text></Pressable>)}{placesSearch.length > 1 && !placeSuggestions.length ? <Text style={styles.emptyText}>No location suggestions</Text> : null}</ScrollView><Pressable style={styles.cancelButton} onPress={() => setPlacesMode(null)}><Text style={styles.cancelText}>Cancel</Text></Pressable></View></View></Modal>

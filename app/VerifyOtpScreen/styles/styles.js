@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
   },
   title: {
     marginLeft: 10,
+    marginTop:5,
     color: '#000000',
     fontSize: 24,
     fontWeight: '800',
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
     paddingHorizontal: 12,
-    paddingTop: 48,
+    paddingTop: 200,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.ash,

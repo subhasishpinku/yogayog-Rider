@@ -22,6 +22,7 @@ const LIVE_LOCATION_ORDER_ID_KEY = 'YOGAYOG_LIVE_LOCATION_ORDER_ID';
 const LIVE_LOCATION_FLAG_KEY = 'YOGAYOG_LIVE_LOCATION_FLAG';
 const barcodeImage = require('../image/barcode.png');
 const googlePlacesApiKey = 'AIzaSyC6atqg-XZ8SVzSlLrt5W5mhCgkG-8h6Lo';
+const normalizePaymentMode = (value) => String(value || 'prepaid').toLowerCase().replace(/[\s_-]/g, '') === 'postpaid' ? 'postpaid' : 'prepaid';
 
 const getTimeBasedGreeting = () => {
   const hour = new Date().getHours();
@@ -141,7 +142,9 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   const [newBookingPhone, setNewBookingPhone] = useState('');
   const [newBookingLoading, setNewBookingLoading] = useState(false);
   const [newBookingError, setNewBookingError] = useState('');
+  const [newBookingSuccess, setNewBookingSuccess] = useState('');
   const [newBookingCustomer, setNewBookingCustomer] = useState(null);
+  const [customerPickerType, setCustomerPickerType] = useState(null);
   const [isNewBookingAddressSearchVisible, setIsNewBookingAddressSearchVisible] = useState(false);
   const [newBookingAddressSearch, setNewBookingAddressSearch] = useState('');
   const [newBookingAddressSuggestions, setNewBookingAddressSuggestions] = useState([]);
@@ -259,6 +262,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     todayDelivered,
     earningsByPeriod,
     fetchCustomerDetailsByMobile,
+    registerBookingCustomer,
   } = useHome();
   const isOnline = riderOnlineStatus;
   const [optimisticOnlineStatus, setOptimisticOnlineStatus] = useState(null);
@@ -515,7 +519,9 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   const openNewBookingDialog = () => {
     setNewBookingPhone('');
     setNewBookingError('');
-    setNewBookingCustomer({ name: '', mobile: '', address: '', city: '', pin: '', state: '' });
+    setNewBookingSuccess('');
+    setNewBookingCustomer({ name: '', mobile: '', email: '', acc_type: 'Individual', payment_mode: 'prepaid', address: '', city: '', pin: '', state: '' });
+    setCustomerPickerType(null);
     newBookingLookupPhoneRef.current = '';
     setIsNewBookingAddressSearchVisible(false);
     setNewBookingAddressSearch('');
@@ -536,7 +542,9 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     try {
       const customer = await fetchCustomerDetailsByMobile(mobile);
       setNewBookingCustomer(customer);
+      setNewBookingSuccess('');
     } catch (error) {
+      setNewBookingCustomer((current) => ({ ...(current || {}), id: null }));
       setNewBookingError(error?.response?.data?.message || error?.message || 'Customer details not found.');
     } finally {
       setNewBookingLoading(false);
@@ -547,14 +555,19 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     const mobile = value.replace(/\D/g, '').slice(0, 10);
     setNewBookingPhone(mobile);
     setNewBookingError('');
+    setNewBookingSuccess('');
     setNewBookingCustomer((current) => ({
       ...(current || {}),
+      id: null,
       name: '',
       mobile: '',
+      email: '',
       address: '',
       city: '',
       pin: '',
       state: '',
+      acc_type: 'Individual',
+      payment_mode: 'prepaid',
     }));
 
     if (mobile.length < 10) {
@@ -638,6 +651,43 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
       customer: newBookingCustomer,
     });
   };
+
+  const registerNewBookingCustomer = async () => {
+    const customer = newBookingCustomer || {};
+    const mobile = String(newBookingPhone || customer.mobile || '').replace(/\D/g, '');
+    if (!customer.name?.trim() || !/^\S+@\S+\.\S+$/.test(String(customer.email || '').trim())) {
+      setNewBookingError('Enter customer name and a valid email.');
+      return;
+    }
+    if (!/^\d{10}$/.test(mobile) || !customer.address?.trim() || !customer.city?.trim() || !customer.state?.trim() || !String(customer.pin || '').trim()) {
+      setNewBookingError('Complete mobile, address, city, PIN and state.');
+      return;
+    }
+    setNewBookingLoading(true);
+    setNewBookingError('');
+    try {
+      const registered = await registerBookingCustomer({
+        name: customer.name.trim(),
+        email: customer.email.trim(),
+        client_type: String(customer.acc_type || 'Individual').toLowerCase(),
+        payment_mode: normalizePaymentMode(customer.payment_mode),
+        markup_type: 'percent',
+        address: customer.address.trim(),
+        city: customer.city.trim(),
+        state: customer.state.trim(),
+        pincode: String(customer.pin).trim(),
+        mobile,
+      });
+      setNewBookingCustomer((current) => ({ ...(current || {}), ...registered, id: registered.id }));
+      setNewBookingSuccess('Account created successfully');
+      setNewBookingError('');
+    } catch (error) {
+      setNewBookingError(error?.response?.data?.message || error?.message || 'Customer registration failed.');
+    } finally {
+      setNewBookingLoading(false);
+    }
+  };
+  const canOpenNewBooking = Boolean(newBookingCustomer?.id || newBookingSuccess);
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
@@ -982,6 +1032,31 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
                   style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
                 />
               </View>
+              <View style={styles.newBookingCustomerFieldRow}>
+                <Pressable
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                  onPress={() => setCustomerPickerType('account')}
+                >
+                  <Text style={styles.newBookingAccountTypeLabel}>Account Type</Text>
+                  <Text style={styles.newBookingAccountTypeValue}>{newBookingCustomer?.acc_type || 'Individual'} ▾</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.newBookingCustomerInput, styles.newBookingCustomerHalfInput]}
+                  onPress={() => setCustomerPickerType('payment')}
+                >
+                  <Text style={styles.newBookingAccountTypeLabel}>Payment Mode</Text>
+                  <Text style={styles.newBookingAccountTypeValue}>{normalizePaymentMode(newBookingCustomer?.payment_mode) === 'postpaid' ? 'Postpaid' : 'Prepaid'} ▾</Text>
+                </Pressable>
+              </View>
+              <TextInput
+                value={newBookingCustomer?.email || ''}
+                onChangeText={(value) => updateNewBookingCustomer('email', value)}
+                placeholder="Email"
+                placeholderTextColor="#92929A"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                style={styles.newBookingCustomerInput}
+              />
               <Pressable
                 style={styles.newBookingCustomerInput}
                 onPress={() => {
@@ -1021,6 +1096,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
               />
             </View>
             {!!newBookingError && <Text style={styles.newBookingDialogError}>{newBookingError}</Text>}
+            {!!newBookingSuccess && <Text style={[styles.newBookingDialogSuccess, { color: '#16833B' }]}>{newBookingSuccess}</Text>}
             <View style={styles.newBookingDialogActions}>
               <Pressable
                 style={styles.newBookingCancelButton}
@@ -1031,15 +1107,41 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
               </Pressable>
               <Pressable
                 style={[styles.newBookingContinueButton, newBookingLoading && { opacity: 0.6 }]}
-                onPress={newBookingCustomer?.id ? openCustomerBooking : handleNewBooking}
+                onPress={canOpenNewBooking ? openCustomerBooking : registerNewBookingCustomer}
                 disabled={newBookingLoading}
               >
-                {newBookingLoading ? <ActivityIndicator color="#080808" /> : <Text style={styles.newBookingContinueText}>{newBookingCustomer?.id ? 'Open New Booking' : 'Continue'}</Text>}
+                {newBookingLoading ? <ActivityIndicator color="#080808" /> : <Text style={styles.newBookingContinueText}>{canOpenNewBooking ? 'Open New Booking' : 'Register'}</Text>}
               </Pressable>
             </View>
           </Animated.View>
           </ScrollView>
         </View>
+      </Modal>
+
+      <Modal
+        visible={Boolean(customerPickerType)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCustomerPickerType(null)}
+      >
+        <Pressable style={styles.newBookingAccountTypeBackdrop} onPress={() => setCustomerPickerType(null)}>
+          <View style={styles.newBookingAccountTypePicker}>
+            <Text style={styles.newBookingAccountTypeTitle}>{customerPickerType === 'payment' ? 'Select Payment Mode' : 'Select Account Type'}</Text>
+            {(customerPickerType === 'payment' ? ['prepaid', 'postpaid'] : ['Individual', 'Business', 'Ecommerce']).map((type) => (
+              <Pressable
+                key={type}
+                style={styles.newBookingAccountTypeOption}
+                onPress={() => {
+                  updateNewBookingCustomer(customerPickerType === 'payment' ? 'payment_mode' : 'acc_type', type);
+                  setCustomerPickerType(null);
+                }}
+              >
+                <Text style={styles.newBookingAccountTypeOptionText}>{customerPickerType === 'payment' ? (type === 'prepaid' ? 'Prepaid' : 'Postpaid') : type}</Text>
+                {((customerPickerType === 'payment' ? normalizePaymentMode(newBookingCustomer?.payment_mode) === type : newBookingCustomer?.acc_type === type)) ? <Text style={styles.newBookingAccountTypeCheck}>✓</Text> : null}
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
       </Modal>
 
       <Modal

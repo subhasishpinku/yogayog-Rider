@@ -476,6 +476,18 @@ export const HomeProvider = ({ children, navigationRef }) => {
     return response.data.addresses;
   }, []);
 
+  const fetchAgentBookings = useCallback(async () => {
+    const token = await AsyncStorage.getItem('authToken');
+    console.log('[Booking API] GET rider/bookings/agent request');
+    const response = await axiosInstance.get('rider/bookings/agent', {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Booking API] GET rider/bookings/agent response:', response.status, response.data);
+    if (!response.data?.success) throw new Error(response.data?.message || 'Unable to load bookings.');
+    const data = response.data?.data || {};
+    return data.orders_to_display || data.upcoming_orders || data.orders || [];
+  }, []);
+
   const fetchCustomerDetailsByMobile = useCallback(async (mobile) => {
     const cleanMobile = String(mobile || '').replace(/\D/g, '');
     if (!/^\d{10}$/.test(cleanMobile)) {
@@ -507,6 +519,38 @@ export const HomeProvider = ({ children, navigationRef }) => {
     console.log('[Customer API] payment_mode stored:', customer.payment_mode);
     return customer;
   }, []);
+
+  const registerBookingCustomer = useCallback(async (payload) => {
+    const token = await AsyncStorage.getItem('authToken');
+    console.log('[Customer API] POST rider/customer-register payload:', payload);
+    const response = await axiosInstance.post('rider/customer-register', payload, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Customer API] POST rider/customer-register response:', response.status, response.data);
+    if (!response.data?.success) {
+      throw new Error(response.data?.message || 'Unable to register customer.');
+    }
+    const rawCustomer = response.data?.customer || response.data?.data?.customer || response.data?.data || {};
+    const customer = {
+      ...rawCustomer,
+      id: rawCustomer.id ?? rawCustomer.customer_id ?? response.data?.customer_id ?? response.data?.data?.customer_id,
+    };
+    // customer-register returns only success/message in some deployments.
+    // Fetch the newly created customer so the next screen gets its ID.
+    if (!customer.id) {
+      return fetchCustomerDetailsByMobile(payload.mobile);
+    }
+    await AsyncStorage.multiSet([
+      ['bookingCustomer', JSON.stringify(customer)],
+      ['bookingCustomerId', String(customer.id)],
+      ['customerId', String(customer.id)],
+      ['bookingCustomerMainId', String(customer.main_id ?? '')],
+      ['bookingCustomerMobile', String(customer.mobile ?? payload.mobile ?? '')],
+      ['bookingCustomerPaymentMode', String(customer.payment_mode ?? payload.payment_mode ?? '')],
+      ['paymentMode', String(customer.payment_mode ?? payload.payment_mode ?? '')],
+    ]);
+    return customer;
+  }, [fetchCustomerDetailsByMobile]);
 
   const checkBookingPincode = useCallback(async (pincode) => {
     const token = await AsyncStorage.getItem('authToken');
@@ -1212,7 +1256,9 @@ export const HomeProvider = ({ children, navigationRef }) => {
         fetchRiderEarnings,
         fetchRiderTodaysEarnings,
         fetchBookingLocations,
+        fetchAgentBookings,
         fetchCustomerDetailsByMobile,
+        registerBookingCustomer,
         checkBookingPincode,
         saveBookingLocation,
         fetchBookingRates,
