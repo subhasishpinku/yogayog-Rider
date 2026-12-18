@@ -77,6 +77,11 @@ import ConfirmOrderNationalScreenImport from '../NationalScreenImport/ConfirmOrd
 import NationalScreenImportSelectPackage from '../NationalScreenImport/NationalScreenImportSelectPackage';
 import PaymentNationalScreenImport from '../NationalScreenImport/PaymentNationalScreenImport';
 import WalletNationalScreenImport from '../NationalScreenImport/WalletNationalScreenImport';
+import NationalWalletScreen from '../NationalScreen/NationalWalletScreen';
+import NationalSuccessScreen from '../NationalScreen/NationalSuccessScreen';
+import PinCodeCheck from '../PinCodeCheck/PinCodeCheck';
+import CheckCodePinService from '../PinCodeCheck/CheckCodePinService';
+import ProceedOdaBooking from '../PinCodeCheck/ProceedOdaBooking';
 const Stack = createNativeStackNavigator();
 
 const HomeStack = () => {
@@ -388,6 +393,26 @@ const HomeStack = () => {
         <Stack.Screen
             name={navigationStrings.WALLETNATIONALSCREENIMPORT}
             component={WalletNationalScreenImport}
+        />
+       <Stack.Screen
+        name={navigationStrings.NATIONALWALLETSCREEN}
+        component={NationalWalletScreen}
+      />
+        <Stack.Screen
+            name={navigationStrings.NATIONALSUCCESSSCREEN}
+            component={NationalSuccessScreen}
+        />
+       <Stack.Screen
+            name={navigationStrings.PINCODECHECK}
+            component={PinCodeCheck}
+        />
+      <Stack.Screen
+            name={navigationStrings.CHECKCODEPINSERVICE}
+            component={CheckCodePinService}
+        />
+         <Stack.Screen
+            name={navigationStrings.PROCEEDODABOOKING}
+            component={ProceedOdaBooking}
         />
      </Stack.Navigator>
   );

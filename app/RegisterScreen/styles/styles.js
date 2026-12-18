@@ -11,7 +11,7 @@ const styles = StyleSheet.create({
   backArrow: { color: colors.black, fontSize: 36, lineHeight: 36 },
   logo: { width: 190, height: 62, marginTop: 8 },
   logoRow: { width: '100%', marginTop: 8, position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  profileUpload: { position: 'absolute', right: -15, width: 80, height: 80, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.white, borderRadius: 10, backgroundColor: '#2B2B2B' ,marginTop:10},
+  profileUpload: { position: 'absolute', right: -15, width: 80, height: 80, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.white, borderRadius: 10, backgroundColor: '#2B2B2B' ,marginTop:20},
   profilePreview: { width: 60, height: 60, borderRadius: 20 },
   profileUploadIcon: { color: colors.yellow, fontSize: 24, lineHeight: 28 },
   profileUploadText: { width: '100%', marginTop: 2, color: colors.white, fontSize: 10, fontWeight: '700', textAlign: 'center' },

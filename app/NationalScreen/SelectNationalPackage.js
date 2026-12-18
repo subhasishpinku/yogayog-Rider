@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import navigationStrings from '../constants/navigationStrings';
 import styles from '../BikeScreen/styles/styles';
@@ -27,7 +27,8 @@ const SelectNationalPackage = ({ navigation, route }) => {
   return <View style={packageStyles.screen}>
     <StatusBar style="light" backgroundColor="#000000" />
     <View style={packageStyles.header}><Pressable style={packageStyles.headerBack} onPress={() => navigation.goBack()}><Text style={packageStyles.headerBackText}>‹</Text></Pressable><Text style={packageStyles.headerTitle}>Select Package</Text></View>
-    <ScrollView contentContainerStyle={packageStyles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={packageStyles.keyboardArea} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
+    <ScrollView contentContainerStyle={packageStyles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <Text style={packageStyles.sectionTitle}>Select Your Package</Text>
       <View style={packageStyles.optionRow}>
         <Pressable style={[packageStyles.packageOption, type === 'Document' && packageStyles.packageOptionSelected]} onPress={() => changeType('Document')}><Text style={packageStyles.packageIcon}>✉</Text><Text style={packageStyles.optionText}>Document</Text></Pressable>
@@ -40,6 +41,7 @@ const SelectNationalPackage = ({ navigation, route }) => {
       <View style={packageStyles.inputRow}><Text style={packageStyles.inputLabel}>Approximate Weight (KG) :</Text><View style={packageStyles.weightWrap}><TextInput style={packageStyles.valueInput} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" /><Text style={packageStyles.helperText}>💡 Weight set to 0.5kg for this size</Text></View></View>
       {type === 'Non-document' && <View style={packageStyles.boxesContainer}>{boxes.map((box, index) => <View key={index} style={packageStyles.boxCard}><View style={packageStyles.boxHeader}><Text style={packageStyles.boxTitle}>Box {index + 1}</Text>{boxes.length > 1 && <Pressable style={packageStyles.removeBox} onPress={() => removeBox(index)}><Text style={packageStyles.removeBoxText}>×</Text></Pressable>}</View>{[['length','Length (cm)'],['breadth','Breadth (cm)'],['height','Height (cm)']].map(([key, hint]) => <TextInput key={key} style={packageStyles.dimensionInput} placeholder={hint} value={box[key]} onChangeText={(value) => updateBox(index, key, value)} keyboardType="decimal-pad"/>)}<Text style={packageStyles.boxWeight}>Volumetric Weight: {boxWeight(box).toFixed(2)} kg</Text></View>)}<View style={packageStyles.totalVolumetric}><Text style={packageStyles.totalVolumetricText}>Total Volumetric Weight: {totalVolumetricWeight.toFixed(2)} kg</Text></View></View>}
     </ScrollView>
+    </KeyboardAvoidingView>
     <View style={packageStyles.bottom}><Pressable style={styles.primaryButton} onPress={review}><Text style={styles.primaryButtonText}>Review & Confirm →</Text></Pressable></View>
     <Modal visible={confirmVisible} transparent animationType="fade" onRequestClose={() => setConfirmVisible(false)}><View style={packageStyles.dialogBackdrop}><View style={packageStyles.confirmDialog}><Text style={packageStyles.dialogTitle}>Confirm Shipment</Text><ScrollView style={packageStyles.dialogScroll} showsVerticalScrollIndicator={false}><Text style={packageStyles.dialogText}>Package</Text><Text style={packageStyles.dialogText}>Type: {type}</Text><Text style={packageStyles.dialogText}>Size: {size}</Text><Text style={packageStyles.dialogText}>Pieces: {pieces}</Text><Text style={packageStyles.dialogText}>Weight: {Number(weight || 0.5).toFixed(2)} kg</Text><Text style={packageStyles.dialogGap}>From</Text><Text style={packageStyles.dialogText}>Name: {pickup?.name || '-'}</Text><Text style={packageStyles.dialogText}>Phone: {pickup?.mobile || '-'}</Text><Text style={packageStyles.dialogText}>Address: {pickup?.address || '-'}</Text><Text style={packageStyles.dialogText}>City: {pickup?.city || '-'}</Text><Text style={packageStyles.dialogText}>State: {pickup?.state || '-'}</Text><Text style={packageStyles.dialogText}>Pincode: {pickup?.pincode || '-'}</Text><Text style={packageStyles.dialogGap}>To</Text><Text style={packageStyles.dialogText}>Name: {drop?.name || '-'}</Text><Text style={packageStyles.dialogText}>Phone: {drop?.mobile || '-'}</Text><Text style={packageStyles.dialogText}>Address: {drop?.address || '-'}</Text><Text style={packageStyles.dialogText}>City: {drop?.city || '-'}</Text><Text style={packageStyles.dialogText}>State: {drop?.state || '-'}</Text><Text style={packageStyles.dialogText}>Pincode: {drop?.pincode || '-'}</Text><Text style={packageStyles.dialogGap}>Payment</Text><Text style={packageStyles.dialogText}>Method: Pre-Paid</Text></ScrollView><View style={packageStyles.dialogActions}><Pressable style={packageStyles.cancelDialogButton} onPress={() => setConfirmVisible(false)}><Text style={packageStyles.cancelDialogText}>Cancel</Text></Pressable><Pressable style={packageStyles.confirmDialogButton} onPress={confirmReview}><Text style={packageStyles.confirmDialogText}>Confirm</Text></Pressable></View></View></View></Modal>
   </View>;
@@ -47,6 +49,7 @@ const SelectNationalPackage = ({ navigation, route }) => {
 
 const packageStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F6F4FB' },
+  keyboardArea: { flex: 1 },
   header: { height: 92, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#000000' },
   headerBack: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   headerBackText: { color: '#FFFFFF', fontSize: 34, lineHeight: 36 },

@@ -7,7 +7,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ash,
   },
   titleBar: {
-    height: 70,
+    height: 82,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -32,16 +32,40 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 32,
     fontWeight: '700',
+    marginTop:8
+
   },
   titleBarText: {
     marginLeft: 8,
     color: '#080808',
     fontSize: 18,
     fontWeight: '900',
+    marginTop:10
   },
   titleBarSpacer: {
     width: 40,
     marginLeft: 'auto',
+  },
+  titleBarAction: {
+    width: 78,
+    height: 66,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#E8F7EC',
+    transform: [{ translateY: 8 }],
+  },
+  titleBarActionImage: {
+    width: 34,
+    height: 34,
+    marginTop: 3,
+  },
+  titleBarActionLabel: {
+    marginTop: -1,
+    color: '#080808',
+    fontSize: 8,
+    fontWeight: '800',
+    lineHeight: 10,
   },
   bookingOptionsRow: {
     flexDirection: 'row',

@@ -514,17 +514,17 @@ const RegisterScreen = ({ navigation, route }) => {
   return (
     <View style={styles.screen}>
       {/* <StatusBar style="dark" /> */}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0} style={styles.flex}>
         <View style={styles.header}>
           <Pressable accessibilityLabel="Go back" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
             <Text style={styles.backArrow}>‹</Text>
           </Pressable>
           <View style={styles.logoRow}>
             <Animated.Image
-              accessibilityLabel="Yogayog logo"
+               resizeMode="contain"
+             accessibilityLabel="Yogayog logo"
               source={logo}
               style={[styles.logo, { transform: [{ scale: logoScale }] }]}
-              resizeMode="contain"
             />
             <Pressable accessibilityRole="button" onPress={() => pickDocument(setProfileImage)} style={styles.profileUpload}>
               {profileImage ? (

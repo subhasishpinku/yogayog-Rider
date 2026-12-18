@@ -37,13 +37,14 @@ const BillDeskPayment = ({ route, navigation }) => {
   }, [redirect]);
 
   const handleNavigation = async (event) => {
-    if ((!route.params?.national && !route.params?.nationalExport) || finishing) return;
+    if ((!route.params?.national && !route.params?.nationalExport && !route.params?.nationalDomestic) || finishing) return;
     const url = String(event.nativeEvent?.url || '').toLowerCase();
     if (!/(success|approved|completed|transactionstatus)/.test(url)) return;
     setFinishing(true);
     try {
       const order = await home.createBookingOrder({ ...route.params.orderPayload, payment_method: 'ONLINE' });
-      navigation.replace(route.params?.nationalExport ? navigationStrings.NATIONALEXPORTSUCCESSSCREEN : navigationStrings.BOOKINGNATIONALSUCESS, { order });
+      const successRoute = route.params?.nationalExport ? navigationStrings.NATIONALEXPORTSUCCESSSCREEN : route.params?.nationalDomestic ? navigationStrings.NATIONALSUCCESSSCREEN : navigationStrings.BOOKINGNATIONALSUCESS;
+      navigation.replace(successRoute, { order, amount: route.params?.amount, customerId: route.params?.customerId });
     } catch (error) {
       setFinishing(false);
       console.log('[National BillDesk] order creation error:', error);

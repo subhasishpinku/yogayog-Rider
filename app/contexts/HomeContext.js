@@ -608,7 +608,7 @@ export const HomeProvider = ({ children, navigationRef }) => {
 
   const createPostpaidBookingOrder = useCallback(async (payload) => {
     const token = await AsyncStorage.getItem('authToken');
-    const postpaidPayload = { ...payload, order_type: 'international_export', service_id: 7, sub_service_id: 9 };
+    const postpaidPayload = { ...payload, order_type: payload?.order_type || 'international_export', service_id: payload?.service_id ?? 7, sub_service_id: payload?.sub_service_id ?? 9 };
     delete postpaidPayload.payment_method;
     delete postpaidPayload.payment_mode;
     delete postpaidPayload.price;

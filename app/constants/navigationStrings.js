@@ -74,7 +74,14 @@ export default {
   CONFIRMORDERNATIONALSCREENIMPORT: 'ConfirmOrderNationalScreenImport',
   NATIONALSCREENIMPORTSELECTPACKAGE: 'NationalScreenImportSelectPackage',
   PAYMENTNATIONALSCREENIMPORT : 'PaymentNationalScreenImport',
-  WALLETNATIONALSCREENIMPORT: 'WalletNationalScreenImport'
+  WALLETNATIONALSCREENIMPORT: 'WalletNationalScreenImport',
+  NATIONALWALLETSCREEN :'NationalWalletScreen',
+  NATIONALSUCCESSSCREEN : 'NationalSuccessScreen',
+  PINCODECHECK: 'PinCodeCheck',
+  CHECKCODEPINSERVICE : 'CheckCodePinService',
+  PROCEEDODABOOKING : 'ProceedOdaBooking'
+
+
 
 
 };

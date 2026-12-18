@@ -13,6 +13,7 @@ const bookingOptions = [
   { label: 'International\nExport', image: require('../image/airplan.gif'), route: navigationStrings.NATIONALSCREENEXPORT },
   { label: 'International\nImport', image: require('../image/airplan.gif'), route: navigationStrings.NATIONALSCREENIMPORT },
 ];
+const pincodeIcon = require('../image/pincode-lock.png');
 
 const NewBooking = ({ navigation }) => {
   const paymentTitle = 'New Booking';
@@ -54,6 +55,10 @@ const NewBooking = ({ navigation }) => {
         </Pressable>
         <Text style={styles.titleBarText}>{paymentTitle}</Text>
         <View style={styles.titleBarSpacer} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Pincode check" style={styles.titleBarAction} onPress={() => navigation.navigate(navigationStrings.PINCODECHECK)}>
+          <Image source={pincodeIcon} style={styles.titleBarActionImage} resizeMode="contain" />
+          <Text style={styles.titleBarActionLabel}>Pin Code Check</Text>
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
