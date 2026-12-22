@@ -76,7 +76,7 @@ const distanceKm = (from, to) => {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-const BikeScreen = ({ navigation }) => {
+const BikeScreen = ({ navigation, route }) => {
   const home = useContext(HomeContext);
   const { fetchBookingLocations, checkBookingPincode, saveBookingLocation, fetchBookingRates, createBookingOrder, fetchBookingWalletBalance, payBookingFromWallet } = home || {};
   const [step, setStep] = useState('address');
@@ -100,6 +100,17 @@ const BikeScreen = ({ navigation }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [walletBalance, setWalletBalance] = useState(null);
   const [bookingCustomerId, setBookingCustomerId] = useState(null);
+
+  useEffect(() => {
+    if (!route?.params?.openDropDetails) return;
+    const returnedPickup = route.params.pickup || emptyLocation('Fetching current location...');
+    const returnedDrop = route.params.drop || emptyLocation('Tap to add destination');
+    setPickup(returnedPickup);
+    setDrop(returnedDrop);
+    setDraftLocation({ ...returnedDrop });
+    setDetailsMode('drop');
+    navigation.setParams?.({ openDropDetails: false });
+  }, [navigation, route?.params?.drop, route?.params?.openDropDetails, route?.params?.pickup]);
 
   useEffect(() => {
     AsyncStorage.getItem('bookingCustomerId')
@@ -300,7 +311,10 @@ const BikeScreen = ({ navigation }) => {
     const saved = await saveSelectedLocation(draftLocation, detailsMode);
     if (!saved) return;
     if (detailsMode === 'pickup') setPickup(draftLocation);
-    if (detailsMode === 'drop') setDrop(draftLocation);
+    if (detailsMode === 'drop') {
+      setDrop(draftLocation);
+      await chooseVehicle(pickup, draftLocation);
+    }
     setDetailsMode(null);
   };
 
@@ -341,36 +355,41 @@ const BikeScreen = ({ navigation }) => {
     }
   };
 
-  const selectLocation = (location) => {
+  const selectLocation = async (location) => {
     if (detailsMode) setDraftLocation(location);
     else if (locationMode === 'pickup') setPickup(location);
-    else if (locationMode === 'drop') setDrop(location);
+    else if (locationMode === 'drop') {
+      setDrop(location);
+      setLocationMode(null);
+      await chooseVehicle(pickup, location);
+      return;
+    }
     setLocationMode(null);
   };
 
-  const chooseVehicle = async () => {
-    if (!pickup.lat || !pickup.lng || !drop.lat || !drop.lng) {
+  const chooseVehicle = async (pickupValue = pickup, dropValue = drop) => {
+    if (!pickupValue.lat || !pickupValue.lng || !dropValue.lat || !dropValue.lng) {
       Alert.alert('Location required', 'Please select valid pickup and drop locations.');
       return;
     }
-    if (!pickup.pincode || !drop.pincode) {
+    if (!pickupValue.pincode || !dropValue.pincode) {
       Alert.alert('Pincode required', 'Please select locations with valid pincodes.');
       return;
     }
-    if (distanceKm(pickup, drop) > 30) {
+    if (distanceKm(pickupValue, dropValue) > 30) {
       Alert.alert('Distance unavailable', 'Pickup and drop distance must be within 30 km.');
       return;
     }
     setLoading(true);
     setErrorMessage('');
     try {
-      await Promise.all([checkBookingPincode(pickup.pincode), checkBookingPincode(drop.pincode)]);
+      await Promise.all([checkBookingPincode(pickupValue.pincode), checkBookingPincode(dropValue.pincode)]);
       const storedCustomerId = bookingCustomerId || await AsyncStorage.getItem('bookingCustomerId');
       const customerId = Number(storedCustomerId);
       if (!Number.isInteger(customerId) || customerId <= 0) {
         throw new Error('Customer ID is missing. Please select the customer again.');
       }
-      const response = await fetchBookingRates({ service_id: serviceId, sub_service_id: subServiceId, package_type_id: packageTypeId, weight: 20, pickup_lat: pickup.lat, pickup_lng: pickup.lng, drop_lat: drop.lat, drop_lng: drop.lng, pickup_pincode: pickup.pincode, delivery_pincode: drop.pincode }, customerId);
+      const response = await fetchBookingRates({ service_id: serviceId, sub_service_id: subServiceId, package_type_id: packageTypeId, weight: 20, pickup_lat: pickupValue.lat, pickup_lng: pickupValue.lng, drop_lat: dropValue.lat, drop_lng: dropValue.lng, pickup_pincode: pickupValue.pincode, delivery_pincode: dropValue.pincode }, customerId);
       console.log('[BikeScreen] passing customerId to ChooseBikeScreen:', customerId);
       const nextRates = (response.rates || []).map(normalizeRate);
       setRates(nextRates);
@@ -379,8 +398,8 @@ const BikeScreen = ({ navigation }) => {
       navigation.navigate(navigationStrings.CHOOSEBIKESCREEN, {
         rates: nextRates,
         distance: Number(response.distance || 0),
-        pickup,
-        drop,
+        pickup: pickupValue,
+        drop: dropValue,
         customerId,
       });
     } catch (error) {
@@ -456,7 +475,7 @@ const BikeScreen = ({ navigation }) => {
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.titleBar}><Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}><Text style={styles.titleBarBackText}>‹</Text></Pressable><Text style={styles.titleBarText}>{headerTitle}</Text><View style={styles.titleBarSpacer} /></View>
       {step === 'vehicle' && <View style={styles.stepsHeader}><Text style={styles.stepDone}>✓ Address</Text><View style={styles.stepLine} /><Text style={styles.stepActive}>2 Vehicle</Text><View style={styles.stepLine} /><Text style={styles.stepMuted}>3 Confirm</Text></View>}
-      {step === 'address' && <><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{renderAddressCard('pickup', pickup)}{renderAddressCard('drop', drop)}{pickup.lat && pickup.lng && drop.lat && drop.lng && <MapView style={styles.routeMap} initialRegion={{ latitude: (pickup.lat + drop.lat) / 2, longitude: (pickup.lng + drop.lng) / 2, latitudeDelta: 0.08, longitudeDelta: 0.08 }}><Polyline coordinates={[{ latitude: pickup.lat, longitude: pickup.lng }, { latitude: drop.lat, longitude: drop.lng }]} strokeColor="#111111" strokeWidth={4} /><Marker coordinate={{ latitude: pickup.lat, longitude: pickup.lng }} pinColor="#1C8DFF" /><Marker coordinate={{ latitude: drop.lat, longitude: drop.lng }} pinColor="#FFD400" /></MapView>}{!!errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}</ScrollView><View style={styles.bottomBar}><Pressable style={[styles.primaryButton, loading && styles.disabledButton]} onPress={chooseVehicle} disabled={loading}>{loading ? <ActivityIndicator color="#080808" /> : <Text style={styles.primaryButtonText}>Choose Vehicle →</Text>}</Pressable></View></>}
+      {step === 'address' && <><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{renderAddressCard('pickup', pickup)}{renderAddressCard('drop', drop)}{pickup.lat && pickup.lng && drop.lat && drop.lng && <MapView style={styles.routeMap} userInterfaceStyle="light" mapType="standard" initialRegion={{ latitude: (pickup.lat + drop.lat) / 2, longitude: (pickup.lng + drop.lng) / 2, latitudeDelta: 0.08, longitudeDelta: 0.08 }}><Polyline coordinates={[{ latitude: pickup.lat, longitude: pickup.lng }, { latitude: drop.lat, longitude: drop.lng }]} strokeColor="#111111" strokeWidth={4} /><Marker coordinate={{ latitude: pickup.lat, longitude: pickup.lng }} pinColor="#1C8DFF" /><Marker coordinate={{ latitude: drop.lat, longitude: drop.lng }} pinColor="#FFD400" /></MapView>}{!!errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}</ScrollView><View style={styles.bottomBar}><Pressable style={[styles.primaryButton, loading && styles.disabledButton]} onPress={chooseVehicle} disabled={loading}>{loading ? <ActivityIndicator color="#080808" /> : <Text style={styles.primaryButtonText}>Choose Vehicle →</Text>}</Pressable></View></>}
       {step === 'vehicle' && <><ScrollView contentContainerStyle={styles.content}>{(showAllVehicles ? rates : rates.slice(0, 1)).map((rate, index) => <Pressable key={`${rate.vehicleType}-${index}`} style={[styles.vehicleCard, selectedVehicle === index && styles.vehicleCardSelected]} onPress={() => setSelectedVehicle(index)}><View style={styles.vehicleIcon}><Text style={styles.vehicleEmoji}>{rate.vehicleType.toLowerCase() === 'bike' ? '🏍️' : '🚚'}</Text></View><View style={styles.vehicleCopy}><Text style={styles.vehicleName}>{rate.vehicleType.toUpperCase()}</Text><Text style={styles.vehicleMeta}>Distance {distance.toFixed(2)} km</Text><Text style={styles.vehicleBase}>Base ₹{rate.basePrice.toFixed(2)} + GST</Text></View><View style={styles.vehicleFare}><Text style={styles.fareText}>₹{rate.price.toFixed(2)}</Text><Text style={styles.fareLabel}>est. fare</Text><View style={[styles.radio, selectedVehicle === index && styles.radioSelected]} /></View></Pressable>)}{rates.length > 1 && <Pressable style={styles.viewAllButton} onPress={() => setShowAllVehicles((current) => !current)}><Text style={styles.viewAllText}>{showAllVehicles ? 'Show fewer vehicles' : `View all vehicles (${rates.length})`}</Text></Pressable>}</ScrollView><View style={styles.bottomBar}><Pressable style={styles.primaryButton} onPress={() => setStep('confirm')}><Text style={styles.primaryButtonText}>Continue →</Text></Pressable></View></>}
       {step === 'confirm' && <><ScrollView contentContainerStyle={styles.content}><View style={styles.confirmCard}><Text style={styles.confirmLabel}>Pickup address</Text><Text style={styles.confirmValue}>{displayAddress(pickup)}</Text><Text style={styles.confirmTitle}>View booking details</Text><Text style={styles.confirmTotal}>Total ₹{selectedRate?.price.toFixed(2)}</Text></View><View style={styles.confirmCard}><Text style={styles.dropDetailsTitle}>DROP DETAILS</Text><Text style={styles.detailLabel}>Drop Name</Text><Text style={styles.detailValue}>{drop.name || 'Not provided'}</Text><Text style={styles.detailLabel}>Drop Phone Number</Text><Text style={styles.detailValue}>{drop.mobile || 'Not provided'}</Text><Text style={styles.detailLabel}>Drop House No</Text><Text style={styles.detailValue}>{drop.houseNo || 'Not provided'}</Text></View></ScrollView><View style={styles.bottomBar}><Pressable style={[styles.primaryButton, loading && styles.disabledButton]} onPress={confirmBooking} disabled={loading}>{loading ? <ActivityIndicator color="#080808" /> : <Text style={styles.primaryButtonText}>Confirm Booking</Text>}</Pressable></View></>}
       {step === 'wallet' && <><ScrollView contentContainerStyle={styles.content}><View style={styles.walletHero}><Text style={styles.walletLabel}>AVAILABLE BALANCE</Text><Text style={styles.walletAmount}>{walletBalance === null ? 'Unavailable' : `₹${Number(walletBalance).toFixed(2)}`}</Text></View><View style={styles.walletCard}><View style={styles.walletRow}><Text style={styles.walletRowLabel}>Booking Amount</Text><Text style={styles.walletRowValue}>₹{selectedRate?.price.toFixed(2)}</Text></View><View style={styles.walletDivider} /><View style={styles.walletRow}><Text style={styles.walletRowLabel}>Balance After Payment</Text><Text style={styles.walletRowValue}>₹{Math.max(0, Number(walletBalance || 0) - Number(selectedRate?.price || 0)).toFixed(2)}</Text></View>{!!errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}</View></ScrollView><View style={styles.bottomBar}><Pressable style={[styles.primaryButton, (loading || walletBalance === null || Number(walletBalance) < selectedRate?.price) && styles.disabledButton]} onPress={payFromWallet} disabled={loading || walletBalance === null || Number(walletBalance) < selectedRate?.price}>{loading ? <ActivityIndicator color="#080808" /> : <Text style={styles.primaryButtonText}>Pay ₹{selectedRate?.price.toFixed(2)} from Wallet</Text>}</Pressable></View></>}

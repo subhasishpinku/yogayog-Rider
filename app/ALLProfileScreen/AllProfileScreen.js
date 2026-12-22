@@ -12,7 +12,6 @@ import { useHome } from '../contexts/HomeContext';
 import imagePath from '../constants/imagePath';
 import profileStyles from './styles/styles';
 import {
-  startBackgroundLocation,
   stopBackgroundLocation,
 } from '../Services/BackgroundLocation';
 import colors from './styles/colors';
@@ -89,13 +88,13 @@ const AllProfileScreen = () => {
 
   const handleLogout = async () => {
     try {
-      const [liveLocationFlag, liveLocationOrderId] = await Promise.all([
+      const [liveLocationFlag] = await Promise.all([
         AsyncStorage.getItem(LIVE_LOCATION_FLAG_KEY),
         AsyncStorage.getItem(LIVE_LOCATION_ORDER_ID_KEY),
       ]);
 
       if (['start', 'on_the_way'].includes(liveLocationFlag)) {
-        const message = `Order #${liveLocationOrderId || ''} is still active. Complete delivery before logout.`.trim();
+        const message = 'Order is still active. Complete delivery before going offline.'.trim();
 
         if (Platform.OS === 'android') {
           ToastAndroid.show(message, ToastAndroid.LONG);

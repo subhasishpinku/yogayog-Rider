@@ -110,6 +110,32 @@ export const HomeProvider = ({ children, navigationRef }) => {
 
       const orders = Array.isArray(response.data.orders) ? response.data.orders : [];
       console.log('[HomeContext] rider/orders parsed orders:', orders);
+
+      const activeOrder = orders.find((order) => {
+        const orderStatus = String(
+          order?.flag || order?.status || order?.status_text || order?.order_status || ''
+        ).toLowerCase().replace(/[\s-]+/g, '_');
+        return ['start', 'on_the_way'].includes(orderStatus);
+      });
+      const activeOrderId = activeOrder?.id || activeOrder?.order_id || activeOrder?.order_pk_id;
+
+      if (activeOrderId) {
+        const activeFlag = String(
+          activeOrder.flag || activeOrder.status || activeOrder.status_text || activeOrder.order_status
+        ).toLowerCase().replace(/[\s-]+/g, '_');
+        await AsyncStorage.multiSet([
+          [LIVE_LOCATION_ORDER_ID_KEY, String(activeOrderId)],
+          [LIVE_LOCATION_FLAG_KEY, activeFlag],
+        ]);
+        console.log('[HomeContext] active order stored for live location:', {
+          orderId: activeOrderId,
+          flag: activeFlag,
+        });
+      } else {
+        await AsyncStorage.multiRemove([LIVE_LOCATION_ORDER_ID_KEY, LIVE_LOCATION_FLAG_KEY]);
+        console.log('[HomeContext] no active order found; live location state cleared');
+      }
+
       setRiderOrders(orders);
       return orders;
     } catch (error) {
@@ -660,13 +686,21 @@ export const HomeProvider = ({ children, navigationRef }) => {
 
   const fetchBookingWalletBalance = useCallback(async () => {
     const token = await AsyncStorage.getItem('authToken');
-    const response = await axiosInstance.get('rider/wallet-ledger', { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
-    console.log('[Booking API] GET rider/wallet-ledger response:', response.status, response.data);
+    const response = await axiosInstance.get('rider/wallet-balance', { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    console.log('[Booking API] GET rider/wallet-balance response:', response.status, response.data);
     if (!response.data || typeof response.data !== 'object') {
       throw new Error(response.data?.message || 'Unable to load wallet balance.');
     }
     const data = response.data?.data || response.data;
-    return Number(data?.current_balance ?? data?.wallet_balance ?? response.data?.current_balance ?? 0);
+    return Number(
+      data?.balance
+      ?? data?.current_balance
+      ?? data?.wallet_balance
+      ?? response.data?.balance
+      ?? response.data?.current_balance
+      ?? response.data?.wallet_balance
+      ?? 0,
+    );
   }, []);
 
   const payBookingFromWallet = useCallback(async (amount, customerId = null) => {

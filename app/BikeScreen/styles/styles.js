@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   primaryButton: { height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: colors.gold },
   disabledButton: { opacity: 0.65 },
   primaryButtonText: { color: '#080808', fontSize: 17, fontWeight: '900' },
-  routeMap: { height: 250, marginBottom: 12, borderRadius: 18, overflow: 'hidden' },
+  routeMap: { height: 420, marginTop: -8, marginHorizontal: -12, marginBottom: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   vehicleCard: { minHeight: 108, marginBottom: 12, padding: 12, flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: 'transparent', borderRadius: 17, backgroundColor: colors.white, ...shadow },
   vehicleCardSelected: { borderColor: colors.background },
   vehicleIcon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#EEF0FF' },

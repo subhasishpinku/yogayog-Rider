@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 import navigationStrings from '../constants/navigationStrings';
@@ -14,7 +14,34 @@ const ConfirmBikeBooking = ({ navigation, route }) => {
   const customerId = route?.params?.customerId;
   const [drop, setDrop] = useState(initialDrop);
   const [instructions] = useState('');
-  const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
+  const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
+  const [dropValidationMessage, setDropValidationMessage] = useState('');
+  const returnTimerRef = useRef(null);
+  const initialPickupRef = useRef(pickup);
+  const initialDropRef = useRef(initialDrop);
+
+  useEffect(() => {
+    const currentDrop = initialDropRef.current;
+    const isMissing = !String(currentDrop.name || '').trim()
+      || !/^[0-9]{10}$/.test(String(currentDrop.mobile || '').trim())
+      || !String(currentDrop.houseNo || '').trim();
+
+    if (!isMissing) return undefined;
+
+    setDropValidationMessage('Drop details incomplete. Returning to Drop Details');
+    returnTimerRef.current = setTimeout(() => {
+      navigation.navigate(navigationStrings.BIKESCREEN, {
+        pickup: initialPickupRef.current,
+        drop: currentDrop,
+        customerId,
+        openDropDetails: true,
+      });
+    }, 5000);
+
+    return () => {
+      if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+    };
+  }, [customerId, navigation]);
 
   const total = Number(rate.price || 0);
   const priceBreakdown = rate.price_breakdown || rate.breakdown || {};
@@ -27,8 +54,21 @@ const ConfirmBikeBooking = ({ navigation, route }) => {
   const updateDrop = (key, value) => setDrop((current) => ({ ...current, [key]: value }));
 
   const continueToWallet = () => {
-    if (!drop.name?.trim() || !/^[0-9]{10}$/.test(String(drop.mobile || '').trim()) || !drop.houseNo?.trim()) {
-      Alert.alert('Drop details missing', 'Please complete Drop Name, valid Phone Number and House No.');
+    const missingName = !String(drop.name || '').trim();
+    const missingPhone = !/^[0-9]{10}$/.test(String(drop.mobile || '').trim());
+    const missingHouseNo = !String(drop.houseNo || '').trim();
+
+    if (missingName || missingPhone || missingHouseNo) {
+      setDropValidationMessage('Drop details incomplete. Returning to Drop Details');
+      if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+      returnTimerRef.current = setTimeout(() => {
+        navigation.navigate(navigationStrings.BIKESCREEN, {
+          pickup,
+          drop,
+          customerId,
+          openDropDetails: true,
+        });
+      }, 5000);
       return;
     }
     navigation.navigate(navigationStrings.WALLETBIKEPAYMENT, {
@@ -91,7 +131,10 @@ const ConfirmBikeBooking = ({ navigation, route }) => {
           <View style={styles.detailInputCard}><Text style={styles.detailInputIcon}>⌂</Text><View style={styles.detailInputCopy}><Text style={styles.inputLabel}>Drop House No</Text><TextInput value={drop.houseNo || ''} onChangeText={(value) => updateDrop('houseNo', value)} style={styles.confirmInput} /></View></View>
         </View>
       </ScrollView>
-      <View style={styles.bottomBar}><Pressable style={styles.primaryButton} onPress={continueToWallet}><Text style={styles.primaryButtonText}>Confirm Booking</Text></Pressable></View>
+      <View style={styles.bottomBar}>
+        {dropValidationMessage ? <Text style={styles.errorText}>{dropValidationMessage}</Text> : null}
+        <Pressable style={styles.primaryButton} onPress={continueToWallet}><Text style={styles.primaryButtonText}>Confirm Booking</Text></Pressable>
+      </View>
     </View>
   );
 };
