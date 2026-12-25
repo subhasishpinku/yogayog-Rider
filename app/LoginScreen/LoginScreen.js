@@ -12,9 +12,10 @@ const logoBike = require('../image/bike4.gif');
 
 const LoginScreen = ({ navigation, route }) => {
   const [phone, setPhone] = useState('');
-  const loginAs = route?.params?.role || 'rider';
+  const requestedLoginAs = route?.params?.role || 'rider';
+  const loginAs = requestedLoginAs === 'agent' ? 'rider' : requestedLoginAs;
   const role = loginAs === 'rider' ? 'bike' : loginAs;
-  const greeting = route?.params?.greeting || (loginAs === 'agent' ? 'Welcome, Agent' : 'Welcome, Rider');
+  const greeting = route?.params?.greeting || 'Welcome, Rider';
   const logoScale = useRef(new Animated.Value(1)).current;
   const logoTranslateY = useRef(new Animated.Value(0)).current;
   const { authError, clearAuthError, isSendingOtp, sendOtp } = useAuth();

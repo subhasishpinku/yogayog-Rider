@@ -26,8 +26,10 @@ const CODHandover = () => {
   const isCompactWidth = deviceWidth <= 360;
   const responsiveContentStyle = { paddingHorizontal: isCompactWidth ? 6 : 10 };
   const { riderProfile } = useAuth();
-  const { fetchRiderWalletLedger, submitRiderCod } = useHome();
+  const { fetchRiderCodLedger, submitRiderCod } = useHome();
   const [transactions, setTransactions] = useState([]);
+  const [totalCod, setTotalCod] = useState(null);
+  const [unsubmittedCod, setUnsubmittedCod] = useState(0);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -83,26 +85,32 @@ const CODHandover = () => {
     setError('');
     setShowAllTransactions(false);
     try {
-      setTransactions(await fetchRiderWalletLedger());
+      const ledgerResponse = await fetchRiderCodLedger();
+      const ledger = Array.isArray(ledgerResponse?.ledger) ? ledgerResponse.ledger : [];
+      setTransactions(ledger);
+      setTotalCod(Number(ledgerResponse?.summary?.total_cod || 0));
+      setUnsubmittedCod(Number(ledgerResponse?.summary?.unsubmitted_cod || 0));
     } catch (requestError) {
       setError(requestError.message || 'Unable to load wallet transactions.');
     } finally {
       setLoading(false);
     }
-  }, [fetchRiderWalletLedger]);
+  }, [fetchRiderCodLedger]);
 
   useEffect(() => {
     loadLedger();
   }, [loadLedger]);
 
   const totalAmount = useMemo(
-    () => transactions.reduce((total, transaction) => total + Number(transaction.amount || 0), 0),
-    [transactions]
+    () => totalCod === null
+      ? transactions.reduce((total, transaction) => total + Number(transaction.cod_amount || transaction.amount || 0), 0)
+      : totalCod,
+    [totalCod, transactions]
   );
 
   useEffect(() => {
-    setAmount(totalAmount.toFixed(2));
-  }, [totalAmount]);
+    setAmount(unsubmittedCod.toFixed(2));
+  }, [unsubmittedCod]);
 
   const confirmHandover = async () => {
     if (!staffName.trim()) {
@@ -117,7 +125,7 @@ const CODHandover = () => {
       Alert.alert(
         'Handover confirmed',
         response.message || `₹${amount} handed over to ${staffName}.`,
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
+       [{ text: 'OK', onPress: () => navigation.navigate(navigationStrings.DASHBOARDSCREEN, { activeTab: 'home' }) }]
       );
     } catch (requestError) {
       Alert.alert('Handover failed', requestError.message || 'Unable to submit COD records.');
@@ -150,7 +158,7 @@ const CODHandover = () => {
     <View style={styles.screen}>
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={homeStyles.header}>
-        <View style={homeStyles.ring} />
+        {/* <View style={homeStyles.ring} /> */}
         <View style={homeStyles.greetingRow}>
           <Animated.Image
             source={require('../../assets/yogayoglogo2.png')}
@@ -188,7 +196,8 @@ const CODHandover = () => {
 
         <View style={[styles.totalCard, { minHeight: 96, padding: 14 }]}>
           <Text style={styles.totalLabel}>TOTAL COD COLLECTED TODAY</Text>
-        <Text style={[styles.totalAmount, { marginTop: 0, fontSize: 26, lineHeight: 32 }]}>₹{totalAmount.toFixed(2)}</Text>
+          <Text style={[styles.totalAmount, { marginTop: 0, fontSize: 26, lineHeight: 32 }]}>₹{totalAmount.toFixed(2)}</Text>
+          <Text style={styles.totalMeta}>Unsubmitted COD: ₹{unsubmittedCod.toFixed(2)}</Text>
           <Text style={styles.totalMeta}>{transactions.length} wallet transaction{transactions.length === 1 ? '' : 's'}</Text>
         </View>
 
@@ -220,12 +229,12 @@ const CODHandover = () => {
             {transactions.slice(0, showAllTransactions ? transactions.length : 1).map((transaction) => (
                 <View key={transaction.id} style={[styles.deliveryCard, { minHeight: 92, paddingVertical: 12 }]}>
                 <View>
-                    <Text style={styles.deliveryAwb}>{transaction.description || 'COD Transaction'}</Text>
-                    <Text style={styles.deliveryMeta}>Transaction Type: {transaction.transaction_type || 'N/A'}</Text>
-                    <Text style={styles.deliveryMeta}>Debited From: {transaction.debited_from_type || 'N/A'}</Text>
-                    <Text style={styles.deliveryMeta}>Credited To: {transaction.credited_to_type || 'N/A'}</Text>
+                    <Text style={styles.deliveryAwb}>{transaction.description || `Order #${transaction.order_number || transaction.order_id || 'N/A'}`}</Text>
+                    <Text style={styles.deliveryMeta}>COD Status: {transaction.cod_status || 'N/A'}</Text>
+                    <Text style={styles.deliveryMeta}>Payment Status: {transaction.payment_status || 'N/A'}</Text>
+                    <Text style={styles.deliveryMeta}>Branch: {transaction.branch_name || 'N/A'}</Text>
                 </View>
-                <Text style={styles.deliveryAmount}>₹{Number(transaction.amount || 0).toFixed(2)}</Text>
+                <Text style={styles.deliveryAmount}>₹{Number(transaction.cod_amount || transaction.amount || 0).toFixed(2)}</Text>
               </View>
             ))}
           </View>

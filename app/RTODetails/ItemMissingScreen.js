@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Dimensions, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useHome } from '../contexts/HomeContext';
@@ -103,7 +103,11 @@ const  ItemMissingScreen =() => {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+    >
        <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <Modal
         visible={dialog.visible}
@@ -207,7 +211,7 @@ const  ItemMissingScreen =() => {
           <Text style={styles.confirmText}>{submitting ? 'Submitting...' : '↩ Return to branch'}</Text>
         </Pressable>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

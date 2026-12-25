@@ -106,7 +106,7 @@ const AnimatedOrderCard = ({ order, navigation, assignedBlinkOpacity }) => {
   );
 };
 
-const HomeScreen = ({ navigation, onNavigateToTab }) => {
+const HomeScreen = ({ navigation, onNavigateToTab, profile: preloadedProfile }) => {
   const openQrScanner = async () => {
     try {
       const permission = await Camera.requestCameraPermissionsAsync();
@@ -250,9 +250,10 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const {
     fetchRiderProfile,
-    riderProfile,
+    riderProfile: authRiderProfile,
   } = useAuth();
   const {
+    fetchRiderProfile: fetchHomeRiderProfile,
     fetchRiderOrders,
     fetchRiderTodaysEarnings,
     updateRiderOnlineStatus,
@@ -264,9 +265,20 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     fetchCustomerDetailsByMobile,
     registerBookingCustomer,
   } = useHome();
+  const riderProfile = preloadedProfile || authRiderProfile;
   const isOnline = riderOnlineStatus;
   const [optimisticOnlineStatus, setOptimisticOnlineStatus] = useState(null);
   const displayedOnlineStatus = optimisticOnlineStatus ?? isOnline;
+
+  const openAllProfile = async () => {
+    try {
+      await fetchHomeRiderProfile();
+    } catch (error) {
+      console.log('[HomeScreen] profile preload error:', error.message);
+    }
+
+    navigation.navigate(navigationStrings.ALLPROFILESCREEN);
+  };
 
   useEffect(() => {
     if (optimisticOnlineStatus !== null && optimisticOnlineStatus === isOnline) {
@@ -299,8 +311,9 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
   );
 
   useEffect(() => {
+    if (preloadedProfile) return;
     fetchRiderProfile().catch(() => {});
-  }, [fetchRiderProfile]);
+  }, [fetchRiderProfile, preloadedProfile]);
 
   useEffect(() => {
     if (!isOnline) {
@@ -344,7 +357,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
       subscription?.remove();
     };
   }, []);
-  const riderName = riderProfile?.name || 'User Name';
+  const riderName = riderProfile?.name || '';
   const hasRiderName = Boolean(String(riderProfile?.name || '').trim());
   const riderInitials = riderName
     .split(' ')
@@ -692,7 +705,7 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
     <View style={styles.screen}>
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={styles.header}>
-        <View style={styles.ring} />
+        {/* <View style={styles.ring} /> */}
         <View style={styles.greetingRow}>
           <Animated.Image
             source={require('../../assets/yogayoglogo2.png')}
@@ -728,9 +741,9 @@ const HomeScreen = ({ navigation, onNavigateToTab }) => {
           </View>
           <Pressable
             style={[styles.avatar, styles.headerAvatar]}
-            onPress={() => navigation.navigate(navigationStrings.ALLPROFILESCREEN)}
+            onPress={openAllProfile}
           >
-            <Text style={styles.avatarText}>{riderInitials || 'SK'}</Text>
+            <Text style={styles.avatarText}>{riderInitials}</Text>
           </Pressable>
         </View>
        

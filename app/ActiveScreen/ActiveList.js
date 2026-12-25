@@ -194,8 +194,8 @@ const ActiveList = ({ initialStatus = 'all' }) => {
   return (
     <View style={styles.screen}>
   <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />     
-   <View style={[homeStyles.header, { height: 68, paddingTop: 18 }]}>
-        <View style={homeStyles.ring} />
+   <View style={[homeStyles.header, { height: 80, paddingTop: 18 }]}>
+        {/* <View style={homeStyles.ring} /> */}
         <View style={homeStyles.greetingRow}>
           <Animated.Image
             source={require('../../assets/yogayoglogo2.png')}
@@ -215,7 +215,7 @@ const ActiveList = ({ initialStatus = 'all' }) => {
             <Text style={homeStyles.walletButtonText}>Wallet</Text>
           </Pressable> */}
           <Pressable
-            style={[homeStyles.avatar, homeStyles.headerAvatar, { marginLeft: 'auto', alignSelf: 'flex-end' }]}
+            style={[homeStyles.avatar, homeStyles.headerAvatar1, { marginLeft: 'auto', alignSelf: 'flex-end' }]}
             onPress={() => navigation.navigate(navigationStrings.ALLPROFILESCREEN)}
           >
             <Text style={homeStyles.avatarText}>{riderInitials || 'SK'}</Text>
@@ -237,15 +237,17 @@ const ActiveList = ({ initialStatus = 'all' }) => {
           placeholderTextColor={colors.muted}
           style={styles.searchInput}
         />
-        <Pressable
-          onPress={() => setSearch('')}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Clear search"
-          style={styles.searchClearButton}
-        >
-          <Text style={styles.searchClearIcon}>×</Text>
-        </Pressable>
+        {search.length > 0 && (
+          <Pressable
+            onPress={() => setSearch('')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            style={styles.searchClearButton}
+          >
+            <Text style={styles.searchClearIcon}>×</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.listTabs}>

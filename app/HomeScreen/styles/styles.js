@@ -13,7 +13,9 @@ const styles = StyleSheet.create({
   nameHomeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 1, marginLeft: 15, marginRight: 5 },
 
   name: { flexShrink: 1, color: colors.background, fontSize: 21, fontWeight: '900' },
-  headerAvatar: { position: 'relative', top: 'auto', right: 'auto', width: 40, height: 40, marginLeft: 5, transform: [{ translateY: -8 }] },
+  headerAvatar: { position: 'relative', top: 1, right: 'auto', width: 40, height: 40, marginLeft: 5, transform: [{ translateY: -8 }] },
+    headerAvatar1: { position: 'relative', top: 10, right: 'auto', width: 40, height: 40, marginLeft: 5, transform: [{ translateY: -8 }] },
+
   logo: { width: 110, height: 50, marginLeft: 8, borderRadius: 5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
   newBookingButton: {

@@ -45,7 +45,7 @@ const AllProfileScreen = () => {
 
   const profile = riderProfile || {};
   const profileImageUrl = profile.profile_picture;
-  const riderName = profile.name || 'Suresh Kumar';
+  const riderName = profile.name || 'Name';
   const isOnline = Number(riderStats?.online_status) === 1;
   const rating = riderStats?.rating || '4.8';
   const deliveredCount = riderStats?.delivered ?? 312;

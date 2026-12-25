@@ -141,7 +141,7 @@ const WithdrawEarnings = () => {
           <TextInput
             value={amount}
             onChangeText={setAmount}
-            editable={false}
+          editable
             keyboardType="number-pad"
             style={styles.amountInput}
             placeholder="0"

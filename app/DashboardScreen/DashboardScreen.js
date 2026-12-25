@@ -10,11 +10,13 @@ import ActiveList from '../ActiveScreen/ActiveList';
 import EarningsScreenTab from '../EarningsScreen/EarningsScreenTab';
 import NonDeliveryReportBottom from '../NonDeliveryReport/NonDeliveryReportBottom';
 import CODHandover from '../CODHandover/CODHandover';
+import { useHome } from '../contexts/HomeContext';
 
 const DashboardScreen = ({ route }) => {
   const navigation = useNavigation();
   const [activeTab, setActiveTab] = useState('home');
   const [activeListFilter, setActiveListFilter] = useState('all');
+  const { fetchRiderProfile, riderProfile } = useHome();
   const iconScale = useRef(new Animated.Value(1)).current;
   const iconTranslateY = useRef(new Animated.Value(0)).current;
   const navigateToTab = (tab, filter = 'all') => {
@@ -22,9 +24,14 @@ const DashboardScreen = ({ route }) => {
     setActiveTab(tab);
   };
   useEffect(() => {
-    if (route?.params?.activeTab === 'active') setActiveTab('active');
+    if (route?.params?.activeTab) setActiveTab(route.params.activeTab);
   }, [route?.params?.activeTab]);
-  const screens = { home: <HomeScreen navigation={navigation} onNavigateToTab={navigateToTab} />, active: <ActiveList initialStatus={activeListFilter} />, earnings: <EarningsScreen />, nonDelivery: <NonDeliveryReportBottom />, codHandover: <CODHandover /> };
+  useEffect(() => {
+    fetchRiderProfile().catch((error) => {
+      console.log('[DashboardScreen] profile load error:', error.message);
+    });
+  }, [fetchRiderProfile]);
+  const screens = { home: <HomeScreen navigation={navigation} onNavigateToTab={navigateToTab} profile={riderProfile} />, active: <ActiveList initialStatus={activeListFilter} />, earnings: <EarningsScreen />, nonDelivery: <NonDeliveryReportBottom />, codHandover: <CODHandover /> };
   const tabs = [['home', '🏠', 'Home'], ['active', '📦', 'Active'], ['earnings', '💰', 'Earnings'], ['nonDelivery', '⚠️', 'Non-Delivery'], ['codHandover', '💵', 'COD Handover']];
 
   useFocusEffect(

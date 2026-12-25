@@ -43,7 +43,8 @@ const CodAmountCollect = ({route}) => {
 
   return (
     <View style={styles.screen}>
-  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />           <View style={styles.titleBar}>
+  <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
+      <View style={styles.titleBar}>
         <Pressable style={styles.titleBarBack} onPress={() => navigation.goBack()}>
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>

@@ -142,7 +142,7 @@ const EarningsScreen = () => {
       <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
 
       <View style={styles.header}>
-          <View style={styles.ring} />
+          {/* <View style={styles.ring} /> */}
           <View style={styles.greetingRow}>
             <Animated.Image
               source={require('../../assets/yogayoglogo2.png')}

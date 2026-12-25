@@ -192,7 +192,7 @@ const NonDeliveryReportBottom = () => {
       <View style={[homeStyles.screen, reportStyles.page]}>
         <StatusBar style="dark" />
         <View style={homeStyles.header}>
-          <View style={homeStyles.ring} />
+          {/* <View style={homeStyles.ring} /> */}
           <View style={homeStyles.greetingRow}>
             <Animated.Image
               source={require('../../assets/yogayoglogo2.png')}
@@ -230,7 +230,7 @@ const NonDeliveryReportBottom = () => {
     <View style={[homeStyles.screen, reportStyles.page]}>
         <StatusBar style="dark" backgroundColor={colors.white} translucent={false} />
       <View style={homeStyles.header}>
-        <View style={homeStyles.ring} />
+        {/* <View style={homeStyles.ring} /> */}
         <View style={homeStyles.greetingRow}>
           <Animated.Image
             source={require('../../assets/yogayoglogo2.png')}
