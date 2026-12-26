@@ -37,7 +37,7 @@ const hasForeignCountry = (location) => {
   return foreignCountryTokens.some((token) => text.includes(token));
 };
 
-const NationalScreenExport = ({ navigation }) => {
+const NationalScreenExport = ({ navigation, route }) => {
   const home = useContext(HomeContext) || {};
   const { fetchBookingLocations, saveBookingLocation } = home;
   const [pickup, setPickup] = useState(blankLocation('Tap to add pickup location'));
@@ -51,6 +51,24 @@ const NationalScreenExport = ({ navigation }) => {
   const [placesMode, setPlacesMode] = useState(null);
   const [placesSearch, setPlacesSearch] = useState('');
   const [placeSuggestions, setPlaceSuggestions] = useState([]);
+
+  useEffect(() => {
+    if (!route?.params?.openDropDetails) return undefined;
+    const incomingPickup = route.params.pickup ? normalizeLocation(route.params.pickup) : null;
+    const incomingDrop = route.params.drop ? normalizeLocation(route.params.drop) : null;
+    const timer = setTimeout(() => {
+      if (incomingPickup) setPickup((previous) => ({ ...previous, ...incomingPickup }));
+      if (incomingDrop) {
+        setDrop((previous) => ({ ...previous, ...incomingDrop }));
+        setDraft({ ...incomingDrop });
+      } else {
+        setDraft({ ...drop });
+      }
+      setDetailsMode('drop');
+      navigation.setParams?.({ openDropDetails: false });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [navigation, route?.params?.openDropDetails]);
 
   const loadCurrentPickup = useCallback(async () => {
     try {
@@ -141,21 +159,13 @@ const NationalScreenExport = ({ navigation }) => {
       setDraft(selected);
       if (placesMode === 'drop' && selected.address && selected.city && selected.state && selected.pincode) {
         setDrop(selected);
-        goToCourier(pickup, selected);
+        goToPackage(pickup, selected);
       }
       setPlacesMode(null); setPlacesSearch(''); setPlaceSuggestions([]);
     } catch (error) { Alert.alert('Location search', error.message || 'Unable to load selected address.'); }
   };
 
   const openDetails = (which) => { const current = which === 'pickup' ? pickup : drop; setDetailsMode(which); setDraft({ ...current, name: String(current.name || ''), mobile: String(current.mobile || '') }); };
-  const goToCourier = (pickupValue = pickup, dropValue = drop) => {
-    const fullDropAddress = [dropValue.address, dropValue.city, dropValue.state, dropValue.pincode].filter(Boolean).join(', ');
-    navigation.navigate(navigationStrings.NATIONALEXPORTCHOOSECOURIER, {
-      pickup: pickupValue,
-      drop: { ...dropValue, address: fullDropAddress || dropValue.address },
-      customerId,
-    });
-  };
   const goToPackage = (pickupValue = pickup, dropValue = drop) => {
     const fullDropAddress = [dropValue.address, dropValue.city, dropValue.state, dropValue.pincode].filter(Boolean).join(', ');
     navigation.navigate(navigationStrings.NATIONALEXPORTSELECTPACKAGE, {
@@ -198,7 +208,7 @@ const NationalScreenExport = ({ navigation }) => {
       } else {
         const savedDrop = { ...draft, country: country || draft.country };
         setDrop(savedDrop);
-        if (savedDrop.address && savedDrop.city && savedDrop.state && savedDrop.pincode) goToCourier(pickup, savedDrop);
+        if (savedDrop.address && savedDrop.city && savedDrop.state && savedDrop.pincode) goToPackage(pickup, savedDrop);
       }
       setDetailsMode(null);
     } catch (error) {
@@ -224,7 +234,7 @@ const NationalScreenExport = ({ navigation }) => {
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: 8, paddingBottom: 70 }]}>{renderAddressCard('pickup', pickup)}{renderAddressCard('drop', drop)}{pickup.lat && pickup.lng && drop.lat && drop.lng ? <MapView style={[styles.routeMap, { height: 340, marginBottom: 10, borderRadius: 0 }]} initialRegion={{ latitude: (pickup.lat + drop.lat) / 2, longitude: (pickup.lng + drop.lng) / 2, latitudeDelta: 30, longitudeDelta: 30 }}><Marker coordinate={{ latitude: pickup.lat, longitude: pickup.lng }} pinColor="#2487E8"/><Marker coordinate={{ latitude: drop.lat, longitude: drop.lng }} pinColor="#F0D400"/><Polyline coordinates={[{ latitude: pickup.lat, longitude: pickup.lng }, { latitude: drop.lat, longitude: drop.lng }]} strokeColor="#111" strokeWidth={4}/></MapView> : null}</ScrollView>
       <View style={[styles.bottomBar, { paddingBottom: 60, paddingTop: 4 }]}><Pressable style={styles.primaryButton} onPress={goToPackage}><Text style={styles.primaryButtonText}>Next →</Text></Pressable></View>
 
-      <Modal visible={Boolean(savedMode)} transparent animationType="fade" onRequestClose={() => setSavedMode(null)}><View style={styles.placesBackdrop}><View style={styles.locationModal}><Text style={styles.modalTitle}>Select {savedMode === 'pickup' ? 'Pickup' : 'Drop'} Location</Text><View style={styles.savedAddressSearchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput style={styles.searchInput} placeholder="Search address or city" value={savedSearch} onChangeText={setSavedSearch}/></View><ScrollView keyboardShouldPersistTaps="handled" style={styles.placeSuggestionList}>{filteredSaved.length ? filteredSaved.map((item, index) => <Pressable key={`${item.id || index}`} style={styles.savedLocationCard} onPress={() => { savedMode === 'pickup' ? setPickup(item) : setDrop(item); setSavedMode(null); }}><View style={styles.initialCircle}><Text style={styles.initialText}>{(item.name || '?').charAt(0)}</Text></View><View style={styles.savedLocationCopy}><Text style={styles.savedLocationName}>{item.name || 'Saved address'}</Text><Text style={styles.savedLocationPhone}>{item.mobile}</Text><Text style={styles.savedLocationAddress} numberOfLines={3}>{locationAddress(item)}</Text></View><Text style={styles.chevron}>›</Text></Pressable>) : <Text style={styles.emptyText}>Customer details not found</Text>}</ScrollView><Pressable style={styles.cancelButton} onPress={() => setSavedMode(null)}><Text style={styles.cancelText}>Cancel</Text></Pressable></View></View></Modal>
+      <Modal visible={Boolean(savedMode)} transparent animationType="fade" onRequestClose={() => setSavedMode(null)}><View style={styles.placesBackdrop}><View style={styles.locationModal}><Text style={styles.modalTitle}>Select {savedMode === 'pickup' ? 'Pickup' : 'Drop'} Location</Text><View style={styles.savedAddressSearchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput style={styles.searchInput} placeholder="Search address or city" value={savedSearch} onChangeText={setSavedSearch}/></View><ScrollView keyboardShouldPersistTaps="handled" style={styles.placeSuggestionList}>{filteredSaved.length ? filteredSaved.map((item, index) => <Pressable key={`${item.id || index}`} style={styles.savedLocationCard} onPress={() => { if (savedMode === 'pickup') { setPickup(item); } else { setDrop(item); if (item.address && item.city && item.state && item.pincode) goToPackage(pickup, item); } setSavedMode(null); }}><View style={styles.initialCircle}><Text style={styles.initialText}>{(item.name || '?').charAt(0)}</Text></View><View style={styles.savedLocationCopy}><Text style={styles.savedLocationName}>{item.name || 'Saved address'}</Text><Text style={styles.savedLocationPhone}>{item.mobile}</Text><Text style={styles.savedLocationAddress} numberOfLines={3}>{locationAddress(item)}</Text></View><Text style={styles.chevron}>›</Text></Pressable>) : <Text style={styles.emptyText}>Customer details not found</Text>}</ScrollView><Pressable style={styles.cancelButton} onPress={() => setSavedMode(null)}><Text style={styles.cancelText}>Cancel</Text></Pressable></View></View></Modal>
 
       <Modal visible={Boolean(detailsMode)} transparent animationType="slide" onRequestClose={() => setDetailsMode(null)}><View style={styles.modalBackdrop}><KeyboardAvoidingView style={styles.keyboardAvoiding} behavior="padding"><View style={styles.detailsSheet}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailsScrollContent}><View style={styles.sheetHandle}/><Text style={styles.modalTitle}>{detailsMode === 'pickup' ? 'Pickup' : 'Drop'} details</Text><Pressable style={styles.searchBox} onPress={openAddressSearch}><Text style={styles.searchInput} numberOfLines={1}>{draft?.address || (detailsMode === 'pickup' ? 'Tap to add pickup location' : 'Tap to add destination')}</Text><Text style={styles.searchIcon}>⌕</Text></Pressable>{[[['pincode', 'PIN'], ['houseNo', 'House No']], [['city', 'City'], ['state', 'State']], [['name', 'Name'], ['mobile', 'Phone']], [['country', 'Country']]].map((row, rowIndex) => <View style={styles.fieldRow} key={rowIndex}>{row.map(([key, label]) => <View style={[styles.labeledField, row.length === 1 && { flex: 1 }]} key={key}><Text style={styles.fieldLabel}>{detailsMode === 'pickup' ? 'Pickup' : 'Drop'} {label}</Text><TextInput style={styles.field} placeholder={`${detailsMode === 'pickup' ? 'Pickup' : 'Drop'} ${label}`} value={draft?.[key] || ''} onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))} keyboardType={key === 'pincode' || key === 'mobile' ? 'phone-pad' : 'default'}/></View>)}</View>)}<Pressable style={styles.sheetButton} onPress={saveDetails}><Text style={styles.sheetButtonText}>Confirm {detailsMode === 'pickup' ? 'Pickup' : 'Drop'} & Continue →</Text></Pressable></ScrollView></View></KeyboardAvoidingView></View></Modal>
 

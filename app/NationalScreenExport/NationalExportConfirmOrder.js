@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import navigationStrings from '../constants/navigationStrings';
@@ -17,6 +17,21 @@ const NationalExportConfirmOrder = ({ navigation, route }) => {
   const [expanded, setExpanded] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const home = useContext(HomeContext) || {};
+
+  useEffect(() => {
+    const missingDropDetail = ['address', 'city', 'state', 'pincode', 'name', 'mobile', 'houseNo']
+      .some((field) => !String(drop[field] || '').trim());
+    if (!missingDropDetail) return undefined;
+    const timer = setTimeout(() => {
+      console.log('[National Export Confirm] incomplete drop details; opening NationalScreenExport drop sheet');
+      navigation.navigate(navigationStrings.NATIONALSCREENEXPORT, {
+        openDropDetails: true,
+        pickup,
+        drop,
+      });
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [drop, navigation, pickup]);
 
   const confirmBooking = async () => {
     if (confirming) return;

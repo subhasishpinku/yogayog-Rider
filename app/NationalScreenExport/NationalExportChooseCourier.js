@@ -44,13 +44,17 @@ const NationalExportChooseCourier = ({ navigation, route }) => {
     let active = true;
     (async () => {
       try {
+        const storedCustomerValue = await AsyncStorage.getItem('bookingCustomer');
+        const storedCustomer = storedCustomerValue ? JSON.parse(storedCustomerValue) : {};
+        const pickupPincode = String(params.pickup?.pincode ?? params.pickup?.pin ?? storedCustomer.pin ?? storedCustomer.pincode ?? '').trim();
+        if (!pickupPincode) throw new Error('Pickup pincode is missing. Please select the pickup address again.');
         const payload = {
           service_id: 7,
           sub_service_id: 9,
           type: 'export',
           package_type_id: 1,
           weight: Number(params.weight || 0.5),
-          pickup_pincode: String(params.pickup?.pincode ?? '').trim(),
+          pickup_pincode: pickupPincode,
           delivery_pincode: String(params.drop?.pincode ?? '').trim(),
           pickup_lat: params.pickup?.lat || 0,
           pickup_lng: params.pickup?.lng || 0,
