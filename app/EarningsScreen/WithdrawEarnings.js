@@ -112,7 +112,14 @@ const WithdrawEarnings = () => {
           <Text style={styles.titleBarBackText}>‹</Text>
         </Pressable>
         <Text style={styles.titleBarText}>Withdraw Earnings</Text>
-        <View style={styles.titleBarSpacer} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Wallet Top-up"
+          onPress={() => navigation.navigate(navigationStrings.WALLETTOPUP)}
+          style={{ alignItems: 'center', justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}>
+          <Text style={{ color: '#080808', fontSize: 30, lineHeight: 32 }}>▣</Text>
+          <Text style={{ color: '#080808', fontSize: 10, fontWeight: '900' }}>Wallet Top-up</Text>
+        </Pressable>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}

@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import navigationStrings from '../constants/navigationStrings';
@@ -14,6 +14,23 @@ const ConfirmOrderNational = ({ navigation, route }) => {
   const [confirming, setConfirming] = useState(false);
   const price = Number(params.price || amountFromRate(params.rate));
   const rows = [['Pickup location', displayAddress(params.pickup)], ['Pickup name', params.pickup?.name], ['Pickup phone', params.pickup?.mobile], ['Drop location', displayAddress(params.drop)], ['Drop name', params.drop?.name], ['Drop phone', params.drop?.mobile], ['Courier', params.rate?.carrier_name || params.rate?.carrierName || params.rate?.name || 'Yogayog'], ['Weight', `${Number(params.weight || 0.5).toFixed(1)} kg`], ['Freight', `Rs ${price.toFixed(2)}`], ['Fuel Surcharge', 'Rs 0.00'], ['GST (18%)', 'Rs 0.00']];
+
+  useEffect(() => {
+    const drop = params.drop || {};
+    const hasMissingDropDetails = ['address', 'city', 'state', 'pincode', 'name', 'mobile', 'houseNo']
+      .some((field) => !String(drop[field] || '').trim());
+    if (!hasMissingDropDetails) return undefined;
+
+    const timer = setTimeout(() => {
+      console.log('[National Confirm] incomplete drop details; opening NationalScreen drop sheet');
+      navigation.navigate(navigationStrings.NATIONALSCREEN, {
+        openDropDetails: true,
+        pickup: params.pickup,
+        drop: params.drop,
+      });
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [navigation, params.drop, params.pickup]);
 
   const confirmBooking = async () => {
     if (confirming) return;

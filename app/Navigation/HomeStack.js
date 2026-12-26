@@ -82,6 +82,7 @@ import NationalSuccessScreen from '../NationalScreen/NationalSuccessScreen';
 import PinCodeCheck from '../PinCodeCheck/PinCodeCheck';
 import CheckCodePinService from '../PinCodeCheck/CheckCodePinService';
 import ProceedOdaBooking from '../PinCodeCheck/ProceedOdaBooking';
+import WalletTopUp from '../EarningsScreen/WalletTopUp';
 const Stack = createNativeStackNavigator();
 
 const HomeStack = () => {
@@ -413,6 +414,10 @@ const HomeStack = () => {
          <Stack.Screen
             name={navigationStrings.PROCEEDODABOOKING}
             component={ProceedOdaBooking}
+        />
+         <Stack.Screen
+            name={navigationStrings.WALLETTOPUP}
+            component={WalletTopUp}
         />
      </Stack.Navigator>
   );

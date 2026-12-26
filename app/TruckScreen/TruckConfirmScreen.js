@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import navigationStrings from '../constants/navigationStrings';
@@ -8,7 +8,33 @@ const TruckConfirmScreen = ({ navigation, route }) => {
   const { rate = {}, pickup = {}, drop: initialDrop = {}, distance = 0, weight = 100, customerId } = route?.params || {};
   const [drop, setDrop] = useState(initialDrop);
   const [instructions] = useState('');
-  const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
+  const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
+  const [dropValidationMessage, setDropValidationMessage] = useState('');
+  const returnTimerRef = useRef(null);
+  const initialDropRef = useRef(initialDrop);
+  const initialPickupRef = useRef(pickup);
+
+  useEffect(() => {
+    const currentDrop = initialDropRef.current;
+    const isMissing = !String(currentDrop.name || '').trim()
+      || !/^\d{10}$/.test(String(currentDrop.mobile || '').trim())
+      || !String(currentDrop.houseNo || '').trim();
+
+    if (!isMissing) return undefined;
+
+    setDropValidationMessage('Drop details incomplete. Returning to Drop Details in 5 seconds…');
+    returnTimerRef.current = setTimeout(() => {
+      navigation.navigate(navigationStrings.TRUCKSCREEN, {
+        pickup: initialPickupRef.current,
+        drop: currentDrop,
+        openDropDetails: true,
+      });
+    }, 5000);
+
+    return () => {
+      if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+    };
+  }, [navigation]);
   const total = Number(rate.price || 0);
   const breakdown = rate.price_breakdown || {};
   const baseFare = Number(rate.base_price || 0);
@@ -58,7 +84,10 @@ const TruckConfirmScreen = ({ navigation, route }) => {
         <View style={styles.dropInputCard}><Text style={styles.dropInputIcon}>⌂</Text><View style={styles.dropInputCopy}><Text style={styles.dropInputLabel}>Drop House No</Text><TextInput value={drop.houseNo || ''} onChangeText={(value) => update('houseNo', value)} style={styles.confirmInput} /></View></View>
       </View>
     </ScrollView>
-    <View style={styles.bottom}><Pressable style={styles.button} onPress={proceed}><Text style={styles.buttonText}>Confirm Booking</Text></Pressable></View>
+    <View style={styles.bottom}>
+      {dropValidationMessage ? <Text style={styles.error}>{dropValidationMessage}</Text> : null}
+      <Pressable style={styles.button} onPress={proceed}><Text style={styles.buttonText}>Confirm Booking</Text></Pressable>
+    </View>
   </View>;
 };
 export default TruckConfirmScreen;

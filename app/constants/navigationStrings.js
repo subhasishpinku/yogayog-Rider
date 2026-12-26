@@ -79,7 +79,8 @@ export default {
   NATIONALSUCCESSSCREEN : 'NationalSuccessScreen',
   PINCODECHECK: 'PinCodeCheck',
   CHECKCODEPINSERVICE : 'CheckCodePinService',
-  PROCEEDODABOOKING : 'ProceedOdaBooking'
+  PROCEEDODABOOKING : 'ProceedOdaBooking',
+  WALLETTOPUP : 'WalletTopUp'
 
 
 

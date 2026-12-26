@@ -9,7 +9,7 @@ import styles from './styles/styles';
 const PaymentTruckScreen = ({ navigation, route }) => {
   const { rate = {}, pickup = {}, drop = {}, instructions = '', customerId } = route?.params || {};
   const amount = Number(rate.price || 0);
-  const { createBookingPayment, createRiderBillDeskPayment } = useContext(HomeContext) || {};
+  const { createBookingOrder, createRiderBillDeskPayment } = useContext(HomeContext) || {};
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
 
@@ -20,9 +20,12 @@ const PaymentTruckScreen = ({ navigation, route }) => {
       const storedCustomerId = await AsyncStorage.getItem('bookingCustomerId');
       const resolvedCustomerId = Number(customerId || storedCustomerId);
       if (!Number.isInteger(resolvedCustomerId) || resolvedCustomerId <= 0) throw new Error('Customer ID is missing.');
-      const payload = { customerId: resolvedCustomerId, order_type: 'local', payment_method: selected, price: amount, amount, pieces: 1, package_type_id: 1, service_id: 1, sub_service_id: 3, pickup_date: new Date().toISOString().slice(0, 10), delivery_instructions: instructions, pickup, drop };
+      const payload = { customer_id: resolvedCustomerId, order_type: 'local', payment_method: selected, price: amount, amount, pieces: 1, package_type_id: 1, service_id: 1, sub_service_id: 3, pickup_date: new Date().toISOString().slice(0, 10), delivery_instructions: instructions, pickup, drop };
       if (selected === 'DROP') {
-        const order = await createBookingPayment({ ...payload, payment_method: 'COD' });
+        const codPayload = { ...payload, payment_method: 'COD' };
+        console.log('[Truck Payment] COD order request payload:', codPayload);
+        const order = await createBookingOrder(codPayload);
+        console.log('[Truck Payment] COD order response:', order);
         navigation.replace(navigationStrings.BOOKINGTRUCKSUCCESSSCREEN, { order, customerId: resolvedCustomerId });
         return;
       }

@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
 import styles from './styles/styles';
+import navigationStrings from '../constants/navigationStrings';
 
 const BookingSuccess = ({ navigation, route }) => {
   const order = route?.params?.order || {};
@@ -60,7 +61,7 @@ const BookingSuccess = ({ navigation, route }) => {
         <Text style={styles.successTitle}>Booking Confirmed!</Text>
         <View style={styles.trackingCard}><Text style={styles.trackingLabel}>TRACKING ID</Text><Text style={styles.trackingValue}>{orderId || 'Order created'}</Text></View>
         <View style={styles.invoiceCard}><Text style={styles.invoiceLabel}>INVOICE DETAILS</Text><Text style={styles.invoiceValue}>Invoice: {invoiceId || '-'}</Text><View style={styles.invoiceActions}><Pressable style={styles.invoiceDownload} onPress={downloadInvoice}><Text style={styles.invoiceDownloadText}>⇩  Download</Text></Pressable><Pressable style={styles.invoiceShare} onPress={shareInvoice}><Text style={styles.invoiceShareText}>♧  WhatsApp</Text></Pressable></View></View>
-        <Pressable style={styles.successHomeButton} onPress={() => navigation.popToTop()}><Text style={styles.successHomeText}>Back to Home</Text></Pressable>
+        <Pressable style={styles.successHomeButton} onPress={() => navigation.navigate(navigationStrings.NEWBOOKING)}><Text style={styles.successHomeText}>Back to Home</Text></Pressable>
       </ScrollView>
     </View>
   );

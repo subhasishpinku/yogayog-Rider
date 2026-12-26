@@ -202,6 +202,7 @@ const styles = StyleSheet.create({
   },
   titleBar: {
     height: 70,
+    marginTop: 8,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
