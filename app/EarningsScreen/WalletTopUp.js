@@ -57,7 +57,7 @@ const WalletTopUp = () => {
       console.log('[Wallet Top-up] BillDesk request:', { customerId, orderMasterId: customerId, userId: riderId, amount: topUpAmount });
       const payment = await createRiderBillDeskPayment({ orderMasterId: customerId, userId: riderId, amount: topUpAmount });
       if (!payment?.data?.links) throw new Error('BillDesk payment details were not returned.');
-      navigation.navigate(navigationStrings.BILLDESKPAYMENT, { billdesk: payment.data, orderId: `WALLET_TOPUP_${Date.now()}`, amount: topUpAmount, walletTopUp: true });
+      navigation.navigate(navigationStrings.BILLDESKPAYMENT, { billdesk: payment.data, orderId: `WALLET_TOPUP_${Date.now()}`, amount: topUpAmount, customerId, walletTopUp: true });
     } catch (error) {
       console.log('[Wallet Top-up] BillDesk error:', error.response?.data || error.message);
       Alert.alert('Payment failed', error.response?.data?.message || error.message || 'Unable to start BillDesk payment.');

@@ -418,6 +418,19 @@ export const HomeProvider = ({ children, navigationRef }) => {
     }
   }, []);
 
+  const rechargeRiderWallet = useCallback(async ({ amount }) => {
+    const token = await AsyncStorage.getItem('authToken');
+    const rechargeAmount = Number(amount);
+    console.log('[Booking API] POST rider/recharge-wallet request:', { amount: rechargeAmount });
+    const response = await axiosInstance.post('rider/recharge-wallet', null, {
+      params: { amount: rechargeAmount },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    console.log('[Booking API] POST rider/recharge-wallet response:', response.status, response.data);
+    if (!response.data?.success) throw new Error(response.data?.message || 'Unable to recharge wallet.');
+    return response.data;
+  }, []);
+
   const fetchRiderEarnings = useCallback(async (period = 'today') => {
     const normalizedPeriod = String(period).toLowerCase();
     const endpointByPeriod = {
@@ -1287,6 +1300,7 @@ export const HomeProvider = ({ children, navigationRef }) => {
         makeRiderWithdrawalRequest,
         collectRiderCod,
         createRiderBillDeskPayment,
+        rechargeRiderWallet,
         fetchRiderEarnings,
         fetchRiderTodaysEarnings,
         fetchBookingLocations,

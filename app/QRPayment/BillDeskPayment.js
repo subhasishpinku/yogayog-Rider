@@ -1,7 +1,8 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
 import {
   View,
   ActivityIndicator,
+  Alert,
   Text,
   StyleSheet,
 } from 'react-native';
@@ -12,6 +13,7 @@ import navigationStrings from '../constants/navigationStrings';
 const BillDeskPayment = ({ route, navigation }) => {
   const { billdesk } = route.params || {};
   const home = useContext(HomeContext) || {};
+  const webViewRef = useRef(null);
   const [finishing, setFinishing] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -37,17 +39,36 @@ const BillDeskPayment = ({ route, navigation }) => {
   }, [redirect]);
 
   const handleNavigation = async (event) => {
-    if ((!route.params?.national && !route.params?.nationalExport && !route.params?.nationalDomestic) || finishing) return;
+    if (finishing) return;
     const url = String(event.nativeEvent?.url || '').toLowerCase();
-    if (!/(success|approved|completed|transactionstatus)/.test(url)) return;
+    if (!/(success|approved|completed|transactionstatus|callback)/.test(url)) return;
     setFinishing(true);
     try {
+      if (route.params?.walletTopUp) {
+        const recharge = await home.rechargeRiderWallet({
+          customerId: route.params?.customerId,
+          amount: route.params?.amount,
+          orderId: route.params?.orderId,
+        });
+        console.log('[Wallet Top-up] recharge-wallet response:', recharge);
+        Alert.alert(
+          'Wallet recharge successful',
+          recharge?.message || 'Your wallet has been recharged successfully.',
+          [{ text: 'OK', onPress: () => navigation.replace(navigationStrings.NEWBOOKING, { walletTopUp: true, recharge }) }],
+          { cancelable: false }
+        );
+        return;
+      }
+      if (!route.params?.national && !route.params?.nationalExport && !route.params?.nationalDomestic) return;
       const order = await home.createBookingOrder({ ...route.params.orderPayload, payment_method: 'ONLINE' });
       const successRoute = route.params?.nationalExport ? navigationStrings.NATIONALEXPORTSUCCESSSCREEN : route.params?.nationalDomestic ? navigationStrings.NATIONALSUCCESSSCREEN : navigationStrings.BOOKINGNATIONALSUCESS;
       navigation.replace(successRoute, { order, amount: route.params?.amount, customerId: route.params?.customerId });
     } catch (error) {
       setFinishing(false);
       console.log('[National BillDesk] order creation error:', error);
+      if (route.params?.walletTopUp) {
+        Alert.alert('Wallet recharge failed', error.response?.data?.message || error.message || 'Unable to recharge wallet.');
+      }
     }
   };
 
@@ -71,11 +92,42 @@ const BillDeskPayment = ({ route, navigation }) => {
       )}
 
       <WebView
+        ref={webViewRef}
         source={paymentSource}
         javaScriptEnabled
         domStorageEnabled
-        onLoadEnd={() => setLoading(false)}
+        onLoadEnd={() => {
+          setLoading(false);
+          webViewRef.current?.injectJavaScript(`
+            (function () {
+              var body = document.body ? (document.body.innerText || '') : '';
+              var trimmed = body.trim();
+              if ((trimmed.indexOf('{') === 0 || trimmed.indexOf('[') === 0) && /"success"\\s*:\\s*true|"status"\\s*:\\s*"success"/i.test(trimmed)) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'payment-success' }));
+              }
+            })();
+            true;
+          `);
+        }}
         onError={() => setLoading(false)}
+        onMessage={(event) => {
+          try {
+            const message = JSON.parse(event.nativeEvent.data || '{}');
+            if (message.type === 'payment-success') {
+              handleNavigation({ nativeEvent: { url: 'https://courier.yogayog.net/api/payment/callback/success' } });
+            }
+          } catch (error) {
+            console.log('[BillDesk] callback message parse error:', error.message);
+          }
+        }}
+        onShouldStartLoadWithRequest={(request) => {
+          const nextUrl = String(request.url || '').toLowerCase();
+          if (/(success|approved|completed|transactionstatus|callback)/.test(nextUrl)) {
+            handleNavigation({ nativeEvent: { url: request.url } });
+            return false;
+          }
+          return true;
+        }}
         onNavigationStateChange={handleNavigation}
         onHttpError={event => {
           console.log('Payment HTTP error:', event.nativeEvent.statusCode);
