@@ -420,7 +420,8 @@ export const HomeProvider = ({ children, navigationRef }) => {
 
   const rechargeRiderWallet = useCallback(async ({ amount }) => {
     const token = await AsyncStorage.getItem('authToken');
-    const rechargeAmount = Number(amount);
+    //ei amout ta hart code rakhlam ekhun pore chge korbo
+    const rechargeAmount = Number("10000");
     console.log('[Booking API] POST rider/recharge-wallet request:', { amount: rechargeAmount });
     const response = await axiosInstance.post('rider/recharge-wallet', null, {
       params: { amount: rechargeAmount },

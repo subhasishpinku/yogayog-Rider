@@ -5,10 +5,22 @@ import {
   Alert,
   Text,
   StyleSheet,
+  Platform,
+  ToastAndroid,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HomeContext from '../contexts/HomeContext';
 import navigationStrings from '../constants/navigationStrings';
+
+const isPaymentResultUrl = (url) => /^https?:\/\/([^/]+\.)?yogayog\.net\//i.test(String(url || ''));
+
+// Reads the raw JSON returned by the payment callback page.
+// BillDesk auth_status: 0300 = success, 0002 = pending, anything else = failed.
+const getPaymentResult = (text) => {
+  const authStatus = text.match(/auth_status[\\"\s]*:[\\"\s]*(\w+)/i)?.[1];
+  if (authStatus) return authStatus === '0300' ? 'success' : authStatus === '0002' ? 'pending' : 'failed';
+  return /"success"\s*:\s*true|"status"\s*:\s*"success"/i.test(text) ? 'success' : 'failed';
+};
 
 const BillDeskPayment = ({ route, navigation }) => {
   const { billdesk } = route.params || {};
@@ -16,6 +28,9 @@ const BillDeskPayment = ({ route, navigation }) => {
   const webViewRef = useRef(null);
   const [finishing, setFinishing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const isWalletTopUp = Boolean(route.params?.walletTopUp);
+  const walletResultHandledRef = useRef(false);
+  const [walletProcessing, setWalletProcessing] = useState(false);
 
   const redirect = billdesk?.links?.find(
     item => item.rel === 'redirect'
@@ -38,27 +53,54 @@ const BillDeskPayment = ({ route, navigation }) => {
     return { uri: redirect.href, method: 'POST', body };
   }, [redirect]);
 
+  const handleWalletTopUpResult = async (text) => {
+    if (walletResultHandledRef.current) return;
+    walletResultHandledRef.current = true;
+    setWalletProcessing(true);
+
+    const result = getPaymentResult(text);
+    if (result !== 'success') {
+      Alert.alert(
+        result === 'pending' ? 'Payment pending' : 'Payment failed',
+        result === 'pending'
+          ? 'Your payment is still being processed. The wallet has not been recharged yet.'
+          : 'The payment was not completed. The wallet has not been recharged.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+        { cancelable: false }
+      );
+      return;
+    }
+
+    try {
+      const recharge = await home.rechargeRiderWallet({
+        customerId: route.params?.customerId,
+        amount: route.params?.amount,
+        orderId: route.params?.orderId,
+      });
+      const message = recharge?.message || 'Your wallet has been recharged successfully.';
+      navigation.replace(navigationStrings.NEWBOOKING, { walletTopUp: true, recharge });
+      if (Platform.OS === 'android') {
+        ToastAndroid.show(message, ToastAndroid.LONG);
+      } else {
+        Alert.alert('Wallet recharge successful', message);
+      }
+    } catch (error) {
+      console.log('[Wallet Top-up] recharge-wallet error:', error.response?.data || error.message);
+      Alert.alert(
+        'Wallet recharge failed',
+        `Your payment was received, but the wallet could not be updated. Please contact support before paying again.\n\n${error.response?.data?.message || error.message || ''}`.trim(),
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+        { cancelable: false }
+      );
+    }
+  };
+
   const handleNavigation = async (event) => {
-    if (finishing) return;
+    if (isWalletTopUp || finishing) return;
     const url = String(event.nativeEvent?.url || '').toLowerCase();
     if (!/(success|approved|completed|transactionstatus|callback)/.test(url)) return;
     setFinishing(true);
     try {
-      if (route.params?.walletTopUp) {
-        const recharge = await home.rechargeRiderWallet({
-          customerId: route.params?.customerId,
-          amount: route.params?.amount,
-          orderId: route.params?.orderId,
-        });
-        console.log('[Wallet Top-up] recharge-wallet response:', recharge);
-        Alert.alert(
-          'Wallet recharge successful',
-          recharge?.message || 'Your wallet has been recharged successfully.',
-          [{ text: 'OK', onPress: () => navigation.replace(navigationStrings.NEWBOOKING, { walletTopUp: true, recharge }) }],
-          { cancelable: false }
-        );
-        return;
-      }
       if (!route.params?.national && !route.params?.nationalExport && !route.params?.nationalDomestic) return;
       const order = await home.createBookingOrder({ ...route.params.orderPayload, payment_method: 'ONLINE' });
       const successRoute = route.params?.nationalExport ? navigationStrings.NATIONALEXPORTSUCCESSSCREEN : route.params?.nationalDomestic ? navigationStrings.NATIONALSUCCESSSCREEN : navigationStrings.BOOKINGNATIONALSUCESS;
@@ -66,9 +108,6 @@ const BillDeskPayment = ({ route, navigation }) => {
     } catch (error) {
       setFinishing(false);
       console.log('[National BillDesk] order creation error:', error);
-      if (route.params?.walletTopUp) {
-        Alert.alert('Wallet recharge failed', error.response?.data?.message || error.message || 'Unable to recharge wallet.');
-      }
     }
   };
 
@@ -82,11 +121,11 @@ const BillDeskPayment = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      {loading && (
+      {(loading || walletProcessing) && (
         <View style={styles.loader}>
           <ActivityIndicator size="large" color="#FFC800" />
           <Text style={styles.loadingText}>
-            Loading BillDesk Payment...
+            {walletProcessing ? 'Updating your wallet...' : 'Loading BillDesk Payment...'}
           </Text>
         </View>
       )}
@@ -96,8 +135,24 @@ const BillDeskPayment = ({ route, navigation }) => {
         source={paymentSource}
         javaScriptEnabled
         domStorageEnabled
+        onLoadStart={(event) => {
+          // Cover the callback page before its raw JSON becomes visible.
+          if (isWalletTopUp && isPaymentResultUrl(event.nativeEvent?.url)) setWalletProcessing(true);
+        }}
         onLoadEnd={() => {
           setLoading(false);
+          if (isWalletTopUp) {
+            webViewRef.current?.injectJavaScript(`
+              (function () {
+                var source = document.querySelector('pre') || document.body;
+                var text = source ? (source.textContent || '').trim() : '';
+                var isJson = text.charAt(0) === '{' || text.charAt(0) === '[';
+                window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'wallet-page', text: isJson ? text : '' }));
+              })();
+              true;
+            `);
+            return;
+          }
           webViewRef.current?.injectJavaScript(`
             (function () {
               var body = document.body ? (document.body.innerText || '') : '';
@@ -109,10 +164,19 @@ const BillDeskPayment = ({ route, navigation }) => {
             true;
           `);
         }}
-        onError={() => setLoading(false)}
+        onError={() => {
+          setLoading(false);
+          if (!walletResultHandledRef.current) setWalletProcessing(false);
+        }}
         onMessage={(event) => {
           try {
             const message = JSON.parse(event.nativeEvent.data || '{}');
+            if (isWalletTopUp) {
+              if (message.type !== 'wallet-page') return;
+              if (message.text) handleWalletTopUpResult(message.text);
+              else if (!walletResultHandledRef.current) setWalletProcessing(false);
+              return;
+            }
             if (message.type === 'payment-success') {
               handleNavigation({ nativeEvent: { url: 'https://courier.yogayog.net/api/payment/callback/success' } });
             }
@@ -121,6 +185,7 @@ const BillDeskPayment = ({ route, navigation }) => {
           }
         }}
         onShouldStartLoadWithRequest={(request) => {
+          if (isWalletTopUp) return true;
           const nextUrl = String(request.url || '').toLowerCase();
           if (/(success|approved|completed|transactionstatus|callback)/.test(nextUrl)) {
             handleNavigation({ nativeEvent: { url: request.url } });
