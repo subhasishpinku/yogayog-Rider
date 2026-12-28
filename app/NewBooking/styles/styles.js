@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: '#E8F7EC',
+    backgroundColor: '#FFFF',
     transform: [{ translateY: 8 }],
   },
   titleBarActionImage: {
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   titleBarActionLabel: {
     marginTop: -1,
     color: '#080808',
-    fontSize: 8,
+    fontSize: 10,
     fontWeight: '800',
     lineHeight: 10,
   },

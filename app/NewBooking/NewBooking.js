@@ -55,7 +55,17 @@ const NewBooking = ({ navigation }) => {
         </Pressable>
         <Text style={styles.titleBarText}>{paymentTitle}</Text>
         <View style={styles.titleBarSpacer} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Pincode check" style={styles.titleBarAction} onPress={() => navigation.navigate(navigationStrings.PINCODECHECK)}>
+      
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Wallet Top-up"
+          onPress={() => navigation.navigate(navigationStrings.WALLETTOPUP)}
+          style={{ width: 90, height: 90, alignItems: 'center', justifyContent: 'center', marginLeft: 2, borderRadius: 12, transform: [{ translateY: 8 }] }}
+        >
+          <Text style={{ color: '#080808', fontSize: 36, lineHeight: 38 }}>▣</Text>
+          <Text style={{ color: '#080808', fontSize: 10, fontWeight: '900', lineHeight: 10, marginTop: -1 }}>Wallet Top-up</Text>
+        </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Pincode check" style={styles.titleBarAction} onPress={() => navigation.navigate(navigationStrings.PINCODECHECK)}>
           <Image source={pincodeIcon} style={styles.titleBarActionImage} resizeMode="contain" />
           <Text style={styles.titleBarActionLabel}>Pin Code Check</Text>
         </Pressable>

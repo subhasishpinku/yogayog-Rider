@@ -13,10 +13,32 @@ const WalletTopUp = () => {
   const { fetchRiderWalletBalance, walletBalance, createRiderBillDeskPayment, riderProfile } = useHome();
   const [amount, setAmount] = useState('1000');
   const [isPaying, setIsPaying] = useState(false);
+  const [bookingCustomerId, setBookingCustomerId] = useState('');
+  const [bookingCustomer, setBookingCustomer] = useState(null);
 
   useEffect(() => {
     fetchRiderWalletBalance?.().catch(() => {});
   }, [fetchRiderWalletBalance]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('bookingCustomerId')
+      .then((id) => {
+        setBookingCustomerId(id || '');
+        console.log('[WalletTopUp] bookingCustomerId:', id);
+      })
+      .catch((error) => console.log('[WalletTopUp] bookingCustomerId load error:', error));
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem('bookingCustomer')
+      .then((storedCustomer) => {
+        if (!storedCustomer) return;
+        const customer = JSON.parse(storedCustomer);
+        setBookingCustomer(customer);
+        console.log('[WalletTopUp] customer details:', { id: customer.id, name: customer.name, mobile: customer.mobile });
+      })
+      .catch((error) => console.log('[WalletTopUp] bookingCustomer load error:', error));
+  }, []);
 
   const startTopUpPayment = async () => {
     const topUpAmount = Number(amount);
@@ -29,9 +51,11 @@ const WalletTopUp = () => {
       const storedUserValue = await AsyncStorage.getItem('authUser');
       const storedUser = storedUserValue ? JSON.parse(storedUserValue) : {};
       const riderId = riderProfile?.id || riderProfile?.user_id || storedUser.id || storedUser.user_id || storedUser.userId;
+      const customerId = Number(bookingCustomerId || bookingCustomer?.id || storedUser.customer_id || storedUser.customerId);
+      if (!Number.isInteger(customerId) || customerId <= 0) throw new Error('Customer ID is missing. Please select the customer again.');
       if (!riderId) throw new Error('Rider user ID is missing.');
-      console.log('[Wallet Top-up] BillDesk request:', { orderMasterId: riderId, userId: riderId, amount: topUpAmount });
-      const payment = await createRiderBillDeskPayment({ orderMasterId: riderId, userId: riderId, amount: topUpAmount });
+      console.log('[Wallet Top-up] BillDesk request:', { customerId, orderMasterId: customerId, userId: riderId, amount: topUpAmount });
+      const payment = await createRiderBillDeskPayment({ orderMasterId: customerId, userId: riderId, amount: topUpAmount });
       if (!payment?.data?.links) throw new Error('BillDesk payment details were not returned.');
       navigation.navigate(navigationStrings.BILLDESKPAYMENT, { billdesk: payment.data, orderId: `WALLET_TOPUP_${Date.now()}`, amount: topUpAmount, walletTopUp: true });
     } catch (error) {
