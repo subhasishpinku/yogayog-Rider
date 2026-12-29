@@ -29,6 +29,10 @@ const BillDeskPayment = ({ route, navigation }) => {
   const [finishing, setFinishing] = useState(false);
   const [loading, setLoading] = useState(true);
   const isWalletTopUp = Boolean(route.params?.walletTopUp);
+  const isExportBooking = !isWalletTopUp && Boolean(route.params?.nationalExport);
+  const isImportBooking = !isWalletTopUp && !isExportBooking && Boolean(route.params?.nationalImport);
+  // These flows hide the raw callback JSON and act on the payment result inside it.
+  const usesPaymentResult = isWalletTopUp || isExportBooking || isImportBooking;
   const walletResultHandledRef = useRef(false);
   const [walletProcessing, setWalletProcessing] = useState(false);
 
@@ -95,8 +99,41 @@ const BillDeskPayment = ({ route, navigation }) => {
     }
   };
 
+  // Creates the export/import booking once the payment succeeds.
+  const handleBookingResult = async (text) => {
+    if (walletResultHandledRef.current) return;
+    walletResultHandledRef.current = true;
+    setWalletProcessing(true);
+
+    const result = getPaymentResult(text);
+    if (result !== 'success') {
+      Alert.alert(
+        result === 'pending' ? 'Payment pending' : 'Payment failed',
+        result === 'pending'
+          ? 'Your payment is still being processed. The booking has not been created yet.'
+          : 'The payment was not completed. The booking has not been created.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+        { cancelable: false }
+      );
+      return;
+    }
+
+    try {
+      const order = await home.createBookingOrder({ ...route.params.orderPayload, payment_method: 'ONLINE' });
+      navigation.replace(isImportBooking ? navigationStrings.BOOKINGSUCCESSNATIONALSCREENIMPORT : navigationStrings.NATIONALEXPORTSUCCESSSCREEN, { order, amount: route.params?.amount, customerId: route.params?.customerId });
+    } catch (error) {
+      console.log(`[National ${isImportBooking ? 'Import' : 'Export'} BillDesk] order creation error:`, error.response?.data || error.message);
+      Alert.alert(
+        'Booking not confirmed',
+        `Your payment was received, but the booking could not be confirmed. Please contact support before paying again.\n\n${error.response?.data?.message || error.message || ''}`.trim(),
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+        { cancelable: false }
+      );
+    }
+  };
+
   const handleNavigation = async (event) => {
-    if (isWalletTopUp || finishing) return;
+    if (usesPaymentResult || finishing) return;
     const url = String(event.nativeEvent?.url || '').toLowerCase();
     if (!/(success|approved|completed|transactionstatus|callback)/.test(url)) return;
     setFinishing(true);
@@ -125,7 +162,7 @@ const BillDeskPayment = ({ route, navigation }) => {
         <View style={styles.loader}>
           <ActivityIndicator size="large" color="#FFC800" />
           <Text style={styles.loadingText}>
-            {walletProcessing ? 'Updating your wallet...' : 'Loading BillDesk Payment...'}
+            {walletProcessing ? (!isWalletTopUp ? 'Confirming your booking...' : 'Updating your wallet...') : 'Loading BillDesk Payment...'}
           </Text>
         </View>
       )}
@@ -137,11 +174,11 @@ const BillDeskPayment = ({ route, navigation }) => {
         domStorageEnabled
         onLoadStart={(event) => {
           // Cover the callback page before its raw JSON becomes visible.
-          if (isWalletTopUp && isPaymentResultUrl(event.nativeEvent?.url)) setWalletProcessing(true);
+          if (usesPaymentResult && isPaymentResultUrl(event.nativeEvent?.url)) setWalletProcessing(true);
         }}
         onLoadEnd={() => {
           setLoading(false);
-          if (isWalletTopUp) {
+          if (usesPaymentResult) {
             webViewRef.current?.injectJavaScript(`
               (function () {
                 var source = document.querySelector('pre') || document.body;
@@ -171,9 +208,9 @@ const BillDeskPayment = ({ route, navigation }) => {
         onMessage={(event) => {
           try {
             const message = JSON.parse(event.nativeEvent.data || '{}');
-            if (isWalletTopUp) {
+            if (usesPaymentResult) {
               if (message.type !== 'wallet-page') return;
-              if (message.text) handleWalletTopUpResult(message.text);
+              if (message.text) (isWalletTopUp ? handleWalletTopUpResult : handleBookingResult)(message.text);
               else if (!walletResultHandledRef.current) setWalletProcessing(false);
               return;
             }
@@ -185,7 +222,7 @@ const BillDeskPayment = ({ route, navigation }) => {
           }
         }}
         onShouldStartLoadWithRequest={(request) => {
-          if (isWalletTopUp) return true;
+          if (usesPaymentResult) return true;
           const nextUrl = String(request.url || '').toLowerCase();
           if (/(success|approved|completed|transactionstatus|callback)/.test(nextUrl)) {
             handleNavigation({ nativeEvent: { url: request.url } });

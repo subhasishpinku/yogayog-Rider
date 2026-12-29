@@ -69,6 +69,14 @@ const TruckScreen = ({ navigation, route }) => {
           name: String(customer.name || previous.name || ''),
           mobile: String(customer.mobile || previous.mobile || ''),
         }));
+        // Prefill drop contact too, without overwriting details already entered.
+        const fillDropContact = (previous) => ({
+          ...previous,
+          name: previous.name || String(customer.name || ''),
+          mobile: previous.mobile || String(customer.mobile || ''),
+        });
+        setDrop(fillDropContact);
+        setDraft((current) => (current ? fillDropContact(current) : current));
         console.log('[TruckScreen] pickup customer details:', {
           name: customer.name,
           mobile: customer.mobile,

@@ -132,6 +132,14 @@ const BikeScreen = ({ navigation, route }) => {
           name: String(customer.name || previous.name || ''),
           mobile: String(customer.mobile || previous.mobile || ''),
         }));
+        // Prefill drop contact too, without overwriting details already entered.
+        const fillDropContact = (previous) => ({
+          ...previous,
+          name: previous.name || String(customer.name || ''),
+          mobile: previous.mobile || String(customer.mobile || ''),
+        });
+        setDrop(fillDropContact);
+        setDraftLocation((current) => (current ? fillDropContact(current) : current));
         console.log('[BikeScreen] Pickup customer details:', {
           name: customer.name,
           mobile: customer.mobile,

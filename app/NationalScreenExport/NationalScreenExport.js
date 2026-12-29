@@ -37,6 +37,9 @@ const hasForeignCountry = (location) => {
   return foreignCountryTokens.some((token) => text.includes(token));
 };
 
+// Google returns the country as the last term of every suggestion.
+const isIndiaSuggestion = (item) => /^india$/i.test(String(item?.terms?.[item.terms.length - 1]?.value || String(item?.description || '').split(',').pop()).trim());
+
 const NationalScreenExport = ({ navigation, route }) => {
   const home = useContext(HomeContext) || {};
   const { fetchBookingLocations, saveBookingLocation } = home;
@@ -142,8 +145,12 @@ const NationalScreenExport = ({ navigation, route }) => {
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const response = await axios.get('https://maps.googleapis.com/maps/api/place/autocomplete/json', { params: { input: placesSearch.trim(), key: googlePlacesApiKey, location: '22.5726,88.3639', radius: 50000 } });
-        if (active) setPlaceSuggestions(response.data?.predictions || []);
+        const response = await axios.get('https://maps.googleapis.com/maps/api/place/autocomplete/json', { params: { input: placesSearch.trim(), key: googlePlacesApiKey, ...(placesMode === 'drop'
+          // Export drop: search worldwide instead of around Kolkata.
+          ? { location: '0,0', radius: 20000000, language: 'en' }
+          : { location: '22.5726,88.3639', radius: 50000 }) } });
+        const predictions = response.data?.predictions || [];
+        if (active) setPlaceSuggestions(placesMode === 'drop' ? predictions.filter((item) => !isIndiaSuggestion(item)) : predictions);
       } catch (error) { if (active) Alert.alert('Location search', error.message || 'Unable to search location.'); }
     }, 300);
     return () => { active = false; clearTimeout(timer); };
@@ -155,12 +162,12 @@ const NationalScreenExport = ({ navigation, route }) => {
       const result = response.data?.result || {};
       const components = result.address_components || [];
       const get = (type) => components.find((item) => item.types?.includes(type))?.long_name || '';
+      if (placesMode === 'drop' && components.some((item) => item.types?.includes('country') && item.short_name === 'IN')) {
+        Alert.alert('Drop location', 'Please choose a drop location outside India.');
+        return;
+      }
       const selected = { ...(draft || blankLocation('')), address: result.formatted_address || suggestion.description || '', houseNo: get('street_number') || draft?.houseNo || '', city: get('locality') || get('postal_town') || get('administrative_area_level_2'), state: get('administrative_area_level_1'), country: get('country'), pincode: get('postal_code'), lat: result.geometry?.location?.lat ?? null, lng: result.geometry?.location?.lng ?? null };
       setDraft(selected);
-      if (placesMode === 'drop' && selected.address && selected.city && selected.state && selected.pincode) {
-        setDrop(selected);
-        goToPackage(pickup, selected);
-      }
       setPlacesMode(null); setPlacesSearch(''); setPlaceSuggestions([]);
     } catch (error) { Alert.alert('Location search', error.message || 'Unable to load selected address.'); }
   };

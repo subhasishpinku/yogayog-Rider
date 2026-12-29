@@ -56,6 +56,9 @@ const isForeign = (item) => {
   return Boolean(country) || FOREIGN_COUNTRY_TOKENS.some((token) => text.includes(token));
 };
 
+// Google returns the country as the last term of every suggestion.
+const isIndiaSuggestion = (item) => /^india$/i.test(String(item?.terms?.[item.terms.length - 1]?.value || String(item?.description || '').split(',').pop()).trim());
+
 const NationalScreenImport = ({ navigation }) => {
   const { fetchBookingLocations, saveBookingLocation } = useContext(HomeContext) || {};
   const [pickup, setPickup] = useState(emptyLocation('Tap to add pickup location'));
@@ -111,6 +114,10 @@ const NationalScreenImport = ({ navigation }) => {
       if (!value) return;
       const customer = JSON.parse(value);
       setDrop((previous) => ({ ...previous, name: String(customer.name || previous.name || ''), mobile: String(customer.mobile || previous.mobile || '') }));
+      // Prefill pickup contact too, without overwriting details already entered.
+      const fillPickupContact = (previous) => ({ ...previous, name: previous.name || String(customer.name || ''), mobile: previous.mobile || String(customer.mobile || '') });
+      setPickup(fillPickupContact);
+      setDraft((current) => (current ? fillPickupContact(current) : current));
       console.log('[NationalScreenImport] Drop customer details:', { name: customer.name, mobile: customer.mobile });
     }).catch((error) => console.log('[NationalScreenImport] bookingCustomer load error:', error));
   }, []);
@@ -156,8 +163,12 @@ const NationalScreenImport = ({ navigation }) => {
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const response = await axios.get('https://maps.googleapis.com/maps/api/place/autocomplete/json', { params: { input: placesSearch.trim(), key: GOOGLE_PLACES_KEY, location: '22.5726,88.3639', radius: 50000 } });
-        if (active) setSuggestions(response.data?.predictions || []);
+        const response = await axios.get('https://maps.googleapis.com/maps/api/place/autocomplete/json', { params: { input: placesSearch.trim(), key: GOOGLE_PLACES_KEY, ...(placesMode === 'pickup'
+          // Import pickup: search worldwide instead of around Kolkata.
+          ? { location: '0,0', radius: 20000000, language: 'en' }
+          : { location: '22.5726,88.3639', radius: 50000 }) } });
+        const predictions = response.data?.predictions || [];
+        if (active) setSuggestions(placesMode === 'pickup' ? predictions.filter((item) => !isIndiaSuggestion(item)) : predictions);
       } catch (error) { if (active) Alert.alert('Location search', error.message || 'Unable to search location.'); }
     }, 300);
     return () => { active = false; clearTimeout(timer); };
@@ -169,6 +180,10 @@ const NationalScreenImport = ({ navigation }) => {
       const result = response.data?.result || {};
       const components = result.address_components || [];
       const get = (type) => components.find((item) => item.types?.includes(type))?.long_name || '';
+      if (placesMode === 'pickup' && components.some((item) => item.types?.includes('country') && item.short_name === 'IN')) {
+        Alert.alert('Pickup location', 'Please choose a pickup location outside India.');
+        return;
+      }
       setDraft((previous) => ({ ...(previous || emptyLocation('')), address: result.formatted_address || suggestion.description || '', houseNo: get('street_number') || previous?.houseNo || '', city: get('locality') || get('postal_town') || get('administrative_area_level_2'), state: get('administrative_area_level_1'), country: get('country'), pincode: get('postal_code'), lat: result.geometry?.location?.lat ?? previous?.lat ?? null, lng: result.geometry?.location?.lng ?? previous?.lng ?? null }));
       setPlacesMode(null); setPlacesSearch(''); setSuggestions([]);
     } catch (error) { Alert.alert('Location search', error.message || 'Unable to load selected address.'); }
@@ -180,6 +195,13 @@ const NationalScreenImport = ({ navigation }) => {
     setDraft({ ...location, houseNo: location.houseNo || houseNumberFromAddress(location.address) });
   }, [drop, pickup]);
   const openAddressSearch = () => { setPlacesMode(detailsMode); setPlacesSearch(''); setSuggestions([]); };
+  // Opens the package screen without Next once pickup and drop are both complete.
+  const continueIfComplete = (pickupValue, dropValue) => {
+    const pickupReady = pickupValue.address && pickupValue.address !== 'Tap to add pickup location' && pickupValue.city && pickupValue.pincode;
+    const dropReady = dropValue.address && dropValue.address !== 'Tap to add destination' && dropValue.city && dropValue.state && dropValue.pincode;
+    if (!pickupReady || !dropReady) return;
+    navigation.navigate(navigationStrings.NATIONALSCREENIMPORTSELECTPACKAGE, { pickup: pickupValue, drop: dropValue, customerId, importMode: true });
+  };
   const saveDetails = async () => {
     const address = String(draft?.address || '').trim();
     const pincode = String(draft?.pincode || '').trim();
@@ -226,6 +248,7 @@ const NationalScreenImport = ({ navigation }) => {
       if (type === 'pickup') setPickup(savedDraft); else setDrop(savedDraft);
       console.log(`[NationalScreenImport] ${type} details saved:`, savedDraft);
       setDetailsMode(null);
+      continueIfComplete(type === 'pickup' ? savedDraft : pickup, type === 'pickup' ? drop : savedDraft);
     } catch (error) {
       console.log(`[NationalScreenImport] ${detailsMode} details save error:`, error);
       Alert.alert('Address save failed', error.message || 'Unable to save address.');
@@ -237,6 +260,7 @@ const NationalScreenImport = ({ navigation }) => {
     const selected = { ...item, houseNo: item.houseNo || houseNumberFromAddress(item.address) };
     if (savedMode === 'pickup') setPickup(selected); else setDrop(selected);
     setSavedMode(null);
+    continueIfComplete(savedMode === 'pickup' ? selected : pickup, savedMode === 'pickup' ? drop : selected);
   };
 
   const renderAddressCard = (type, value) => (
